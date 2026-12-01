@@ -1,19 +1,19 @@
 # Sirr Product and Engineering Decisions
 
-Updated: 2026-11-25. This public register accompanies the [PRD](../requirements/PRD.md), [SRS](../requirements/SRS.md) and [SAD](../architecture/SAD.md). It contains product decisions without private conversation history, local account details or environment inventories.
+Updated 2026-12-01. This register records the product and engineering decisions for the [PRD](../requirements/PRD.md), [SRS](../requirements/SRS.md) and [SAD](../architecture/SAD.md).
 
 ## Authority and status
 
-Latest explicit owner requirements govern. PRD 0.1.0, SRS and SAD remain review drafts; recording a candidate stack or diagram does not approve every implementation detail. Use `Open`, `Proposed`, `Accepted`, `Partially resolved`, `Deferred` or `Superseded` for decisions. Accepted architecture choices receive a separate ADR with context, alternatives, consequences and requirement IDs.
+Use the recorded scope and decision status when reviewing product or architecture changes. Use `Open`, `Proposed`, `Accepted`, `Partially resolved`, `Deferred` or `Superseded` for decisions. Document each accepted architecture choice in an ADR with context, alternatives, consequences and requirement IDs.
 
-Confirmed constraints: one open-source self-hostable project, project-controlled backend/auth/database/storage/logic, no Supabase/Firebase/mandatory BaaS or paid SaaS, Docker portability, Arabic/English from the beginning and web before mobile. Temporary rooms are text-only and nonpersistent; managed users communicate with the administrator only; microphone recording is P0. No application implementation is authorized by the current planning drafts.
+Sirr is an open-source, self-hostable project that owns its backend, authentication, database, storage and application logic. Docker portability and Arabic/English support apply from the start. The web release precedes mobile releases. Temporary rooms support text and transient state. Managed accounts each have one administrator conversation. The PRD defines the product and dependency constraints.
 
 ## Decision register
 
 | ID | Topic | Status and next evidence |
 |---|---|---|
 | DEC-01 | Encryption protocol and authenticated group membership | Open; compare established compatible protocols/libraries, key authentication, replay and membership changes. Blocks secure messaging implementation. |
-| DEC-02 | Device enrollment, history and key recovery | Open; define new/lost devices, administrator continuity, password reset, recovery custody and irreversible loss. |
+| DEC-02 | Device enrollment, history and key recovery | Partially resolved on 2026-12-01. A managed user can regain account access after losing the last trusted device and use the recovered account for new messages. Historical access on a new device requires authorization from an existing trusted device. Enrollment, revocation and administrator continuity still need design. |
 | DEC-03 | Hosting and deployment feasibility | Open; validate Compose and distributed profiles. No free host is approved; provider capability claims require current evidence. |
 | DEC-04 | Locale, limits and workload | Proposed; default locale, exact byte units, ciphertext overhead and numeric budgets require review and measurements. |
 | DEC-05 | License and name | Partially resolved; owner accepted the existing AGPL v3 `LICENSE` on 2026-11-25. Name/trademark availability remains open. No additional project “or later” designation is inferred. |
@@ -22,19 +22,19 @@ Confirmed constraints: one open-source self-hostable project, project-controlled
 | DEC-08 | Browser media and encrypted playback | Open; approve supported browser/device/codec matrix, low-memory behavior, encrypted seeking and client optimization limitations. |
 | DEC-09 | Retention, deletion and backups | Open; publish a basic P0 retention policy; deletion/export interfaces remain P1. Define backup expiry and recovery/deletion limitations. |
 | DEC-10 | iOS distribution | Deferred; signing/build/distribution feasibility precedes promises. |
-| DEC-11 | Provisional scope discrepancies | Open; retain PRD P0 MFA, first-login password change and themes pending review. Read/reply/unread and advanced media stay P1 unless explicitly changed. |
+| DEC-11 | Web MVP priorities | Accepted on 2026-12-01. Adopt the existing PRD priorities. P0 includes direct microphone recording, administrator MFA, mandatory first-login password change and accessible themes. P1 includes delivery and read states, unread counts, replies, export and deletion interfaces, advanced media and PWA. |
 | DEC-12 | Sessions, origins and administrator bootstrap | Open; settle browser credential transport, CSRF/CORS, revocation, MFA recovery and secure bootstrap together. |
 | DEC-13 | Support and quality targets | Open; define browsers, workload, load duration, latency, accessibility assessment and RPO/RTO. |
 | DEC-14 | Temporary non-persistence boundary | Open; include proxy logs, error capture, browser history/session restore, swap/crash dumps and backup inputs. Fragment invitations alone do not prove non-persistence. |
 | DEC-15 | Canonical message command and acknowledgment | Open; define persistence, retries/idempotency and shared REST/socket behavior. |
-| DEC-16 | Room lifecycle and disconnect semantics | Proposed; creation-time immutable deadline, per-operation expiry checks and no missed-history replay. Reconnect remains P1. |
-| DEC-17 | Community workflow and local tooling | Accepted direction on 2026-11-25: establish public contribution standards, GitHub Project/backlog preparation and Docker support. Exact conventions in the workflow are initial maintainer policy for review. This does not authorize application feature implementation, commits or pushes. |
+| DEC-16 | Room lifecycle and disconnect semantics | Partially resolved on 2026-12-01. Successful room creation fixes the deadline. Waiting, joining and sending leave it fixed. The API and event contracts still need expiry and disconnect handling. Reconnect is P1 under TMP-11, with forwarding-only behavior under TMP-09. |
+| DEC-17 | Community workflow and local tooling | Accepted on 2026-11-25. Maintain public contribution standards, a GitHub Project and development Compose tooling. |
 
-## Delivery and access boundary
+## Delivery references
 
-Project/label/milestone/issue setup is prepared locally for the owner to execute through their own GitHub CLI session. Credentials stay in the owner's local authentication flow; never place tokens in chat, repository files or issues. A prepared manifest is not a created Project. Remote changes are not performed as part of the current local tooling work.
+The [development board](https://github.com/users/samirajaj/projects/1) tracks work in progress. Use the [roadmap](ROADMAP.md) for phase gates and the [publication policy](../community/PUBLICATION.md) when sharing evidence.
 
-The new development Compose file contains PostgreSQL and a local mail sink only. Full application containers, production deployment, protocol validation and security testing remain later work. Development tooling does not prove any Sirr security capability.
+The [development Compose profile](../deployment/DOCKER_DEVELOPMENT.md) provides PostgreSQL and a local mail sink. Production deployment, protocol validation and security testing have their own acceptance evidence.
 
 ## Recorded technical direction
 

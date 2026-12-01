@@ -2,18 +2,18 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.1.0 |
-| Date | 2026-11-25 |
-| Status | Draft for owner review; no implementation authorization |
+| Version | 0.1.1 |
+| Date | 2026-12-01 |
+| Status | Review draft with approved web MVP priorities |
 | Product baseline | [PRD 0.1.0](PRD.md) |
 | Reconciliation and latest decisions | [Public decision register](../planning/DECISIONS.md) |
 | Next documents | [SAD](../architecture/SAD.md), [roadmap](../planning/ROADMAP.md) |
 
 ## 1 Purpose and authority
 
-This specification defines externally observable behavior and proposed acceptance checks for Sirr. Latest explicit owner requirements govern. The original PRD remains an unapproved product draft; this SRS carries its requirement IDs and priorities forward without declaring all technical suggestions accepted. Every acceptance check below describes future evidence, not a test that has passed.
+This specification defines observable product behavior and the acceptance evidence required for Sirr. It uses the requirement IDs and priorities from the PRD. The decision register records approved choices and open design questions.
 
-Two subsequent owner decisions are authoritative: use the AGPL v3 text already in `LICENSE`; require email verification by default for public room creation while allowing an explicit operator override. Neither decision settles encryption, hosting or retention design.
+Approved decisions include the AGPL v3 license text and email verification by default for public room creation with an explicit operator override. The scope review approved the PRD priorities (DEC-11), a deadline fixed at successful room creation (DEC-16) and the account and historical access behavior after loss of the last trusted device (DEC-02).
 
 In the requirement tables, **shall** expresses the candidate specification for the cited PRD requirement. **Proposed refinement** explicitly identifies additional behavior requiring review. P0 is the initial public web MVP; P1 is later enhancement; P2 is later expansion. PRD NFRs are release constraints. No P1/P2 feature is silently promoted to P0.
 
@@ -59,7 +59,7 @@ Each row retains its original PRD ID. A future test may be named `AT-<ID>` and s
 | TMP-02 | P0 | Generate an unpredictable invitation and separate owner capability using reviewed randomness and protocol rules. Invitation possession alone must fail owner-only operations; credentials must be absent from logs and mail. |
 | TMP-03 | P0 | Permit invitation-based joining with an optional alias. Missing/invalid capabilities, full rooms and ended rooms fail without returning secrets. Render aliases as untrusted text. |
 | TMP-04 | P0 | Exchange authenticated encrypted text among multiple participants under DEC-01. Test three participants, altered ciphertext, replay and unauthorized membership; captured server payloads must contain no message plaintext/content keys. |
-| TMP-05 | P0 | Accept a lifetime within configured bounds and display remaining time from a server deadline. Test lower/upper boundaries and client clock changes. Deadline start semantics require DEC-16. |
+| TMP-05 | P0 | Accept a lifetime within configured bounds. Set the server deadline when room creation succeeds and display remaining time from that deadline. Verify lower and upper bounds, client clock changes and a fixed deadline while participants join or send messages (DEC-16). |
 | TMP-06 | P0 | Owner termination and deadline expiry end a room. Test a live connection and new requests at/after the deadline, including delayed cleanup scheduling. |
 | TMP-07 | P0 | Reject all joins and sends once ended. Test concurrent send/terminate and deadline races; a newly created room must not revive an old invitation. |
 | TMP-08 | P0 | Never intentionally persist temporary plaintext, ciphertext messages, content keys or history. Inspect application DB, files, logs, caches and backup inputs across success, errors and restart; record the OS/proxy scope under DEC-14. |
@@ -91,7 +91,7 @@ Mailbox access does not establish personhood or anonymity. SMTP delivery and ups
 |---|---|---|
 | MSG-01 | P0 | Maintain exactly one administrator conversation per registered user in the MVP. Concurrent provisioning/retries must not create duplicates; enforce a database constraint. |
 | MSG-02 | P0 | Send/receive persistent text in real time. Define durable acceptance and duplicate-retry behavior under DEC-15; failed writes must not appear durably accepted. |
-| MSG-03 | P0 | Retrieve only authorized history after reconnect/login and decrypt only with authorized keys. Test paging, lost-device/reset behavior and foreign conversation IDs. |
+| MSG-03 | P0 | Retrieve authorized history after reconnect or login and decrypt it on a trusted device. Grant access to earlier history on a new device through an existing trusted device. If a managed user loses the last trusted device, account recovery restores access to future messages. Test paging, trusted-device transfer, recovery after device loss and denial of access to another conversation (DEC-02). |
 | MSG-04 | P0 | Support voice recordings, images, short video, audio files and documents with shared membership checks. Test both user-to-admin and admin-to-user flows. |
 | MSG-05 | P0 | Persist encrypted message/attachment content; decrypt on authorized clients. Restart/restore retains ciphertext; infrastructure-only access must not yield content keys in the selected threat model. Recovery is gated by DEC-02. |
 | MSG-06 | P0 | Reject user-to-user sends, listing, history access, socket subscriptions and attachment access, including guessed identifiers and stale sessions. |
@@ -100,7 +100,7 @@ Mailbox access does not establish personhood or anonymity. SMTP delivery and ups
 | MSG-09 | P1 | Search decrypted authorized history locally without server plaintext indexes or sending plaintext queries to the server. Document search coverage when only part of history is loaded. |
 | MSG-10 | P1 | Add retention/deletion/export controls and authorized client plaintext export. Define backup and recipient-copy limitations; failed export/deletion cannot report success. |
 
-P0 still requires an explicit published retention and backup policy under NFR-10. That requirement does not add the P1 deletion/export interface. Password resets authenticate an account; they do not inherently recover decryption keys or authorize a new device to historical content.
+P0 requires a published retention and backup policy under NFR-10. Account recovery and key authorization are separate steps. When a recovered device starts with new messages, retained ciphertext and access from other authorized participants follow the retention and key policies (DEC-09 and DEC-02). The deletion and export interface is P1.
 
 ### 4.4 Voice and media
 
@@ -146,7 +146,7 @@ Administrator bootstrap, MFA recovery, session transport, credential reset sessi
 | WEB-04 | P0 | Provide localized crawlable public content, metadata, sitemap, canonical URLs and hreflang without private data. Check both locales and deployment base URLs. |
 | WEB-05 | P0 | Exclude private routes from sitemap/indexing and independently protect content. Test unauthenticated crawlers; guest room shells may be public but room content still requires invitation/membership. |
 | WEB-06 | P0 | Link source and available signed releases with version/checksum information. Before apps exist, show their unavailability without fabricated downloads. |
-| WEB-07 | P0 | Provide light/dark themes and accessible keyboard/screen-reader operation. Priority is retained from the PRD pending DEC-11 confirmation; accessibility target is NFR-08. |
+| WEB-07 | P0 | Provide light and dark themes and accessible keyboard and screen-reader operation. Verify both themes and locales against NFR-08. |
 | WEB-08 | P1 | Add PWA installability while excluding private content, invitations and keys from service-worker caches. Test offline and update behavior. |
 | MOB-01 | P1 | Deliver Android core messaging with secure device key storage. Self-hosted instance configuration, protocol compatibility and enrollment require a mobile specification. |
 | MOB-02 | P1 | Publish signed APKs, checksums, version and release notes through GitHub Releases. Retain signing material securely and test upgrades. |
@@ -208,7 +208,7 @@ The server cannot enforce true plaintext length or encrypted media duration from
 
 ### 7.1 Temporary lifecycle
 
-Proposed refinement under DEC-16: successful creation fixes an immutable deadline; waiting for participants and sending messages never extends it. Conceptual states are `WAITING`, `ACTIVE`, `TERMINATED`, `EXPIRED`; an allocation failure creates no usable room. These names are not wire contracts.
+Successful creation sets the fixed deadline under DEC-16. Waiting for participants, joining and sending leave it fixed. The proposed lifecycle uses the conceptual states `WAITING`, `ACTIVE`, `TERMINATED` and `EXPIRED`. Failed allocation leaves the room unavailable. Specify wire states in the API and event contracts.
 
 Owner termination and expiry are terminal. Every join/send/management operation checks the deadline and current state, even if scheduled cleanup has not run. Restart drops room state. After deletion of RAM records, callers may receive a generic unavailable result; durable tombstones are not required. Newly created rooms use new credentials.
 
@@ -226,7 +226,7 @@ SMTP failure must not grant unverified creation when verification is enabled. DB
 
 ## 8 Proposed derived requirements
 
-These refinements close specification gaps and require review; they do not replace PRD IDs or add unapproved product features.
+The deadline start in SRS-D01 is approved under DEC-16. Review the remaining acceptance details with the existing PRD requirement IDs.
 
 | ID | Sources | Proposed acceptance addition |
 |---|---|---|
@@ -237,11 +237,26 @@ These refinements close specification gaps and require review; they do not repla
 | SRS-D05 | DEP-03, NFR-01 | Same artifact runtime public config, validated origins, documented session transport and secret separation. |
 | SRS-D06 | ADM-03, NFR-10 | Safe administrator bootstrap and MFA/key recovery documentation without public default credentials. |
 
+### 8.1 Initial scope review
+
+The 2026-12-01 traceability check matched all 80 PRD requirement IDs and verified their assigned product priorities. The web MVP priorities were accepted under DEC-11. P0 includes direct microphone recording (MED-01), first-login password changes (ADM-02), administrator MFA (ADM-03) and accessible themes (WEB-07). P1 includes read states and replies (MSG-08), export and deletion controls (MSG-10 and ADM-10), and PWA installation (WEB-08). [TASK-003](https://github.com/samirajaj/sirr/issues/12)
+
+The owner decision under DEC-07 sets the public email verification default. The derived requirements below have open decisions or verification work.
+
+| Proposal | Review finding | Follow-up |
+|---|---|---|
+| SRS-D01 | The deadline starts at successful creation. Specify how joins and sends are rejected when expiry precedes scheduled cleanup (DEC-16). | [TASK-010](https://github.com/samirajaj/sirr/issues/19) |
+| SRS-D02 | Define whether a failed allocation consumes the verification grant and what attempt metadata may be retained. Verify that concurrent attempts respect room limits. | [TASK-009](https://github.com/samirajaj/sirr/issues/18), [TASK-010](https://github.com/samirajaj/sirr/issues/19) |
+| SRS-D03 | Define durable acknowledgment, the expected result when provisioning or sending is retried, and when revocation takes effect on live sockets. | [TASK-008](https://github.com/samirajaj/sirr/issues/17), [TASK-010](https://github.com/samirajaj/sirr/issues/19) |
+| SRS-D04 | Specify when quota is reserved and released and how restart reconciles staged ciphertext with storage accounting. | [TASK-010](https://github.com/samirajaj/sirr/issues/19) |
+| SRS-D05 | A local preview check changed the public API origin using the same Next.js build. Distributed deployment, TLS and session-origin checks are pending. | [TASK-008](https://github.com/samirajaj/sirr/issues/17), [TASK-015](https://github.com/samirajaj/sirr/issues/24), [SPIKE-001](https://github.com/samirajaj/sirr/issues/25) |
+| SRS-D06 | Specify administrator bootstrap, MFA recovery and trusted-device enrollment. Cover account recovery after loss of the last trusted device and administrator continuity (DEC-02 and DEC-12). | [TASK-006](https://github.com/samirajaj/sirr/issues/15), [TASK-008](https://github.com/samirajaj/sirr/issues/17) |
+
 ## 9 Open decisions and release gates
 
-The [public decision register](../planning/DECISIONS.md) is the decision list, including DEC-11 through DEC-16. DEC-05 license and DEC-07 default verification are resolved only in the stated respects. No protocol, provider, token transport or key-recovery model is selected by this SRS. DEC-17 records community/tooling work separately from application implementation.
+The [decision register](../planning/DECISIONS.md) records accepted scope, lifecycle outcomes and technical decisions still open for review. Review candidates for protocol, hosting, session transport and trusted-device enrollment against this specification.
 
-Before implementation of affected components, settle protocol/authenticated membership (DEC-01), device/history recovery (DEC-02), process boundaries (DEC-06), session/bootstrap design (DEC-12) and command semantics (DEC-15/16). Before release, settle metadata/retention (DEC-07/09/14), workload/support matrix/limits (DEC-03/04/08/13) and provisional scope discrepancies (DEC-11). iOS remains deferred.
+Before implementation of affected components, settle protocol and authenticated membership (DEC-01), device enrollment and key transfer (DEC-02), process boundaries (DEC-06), session and bootstrap design (DEC-12), and command handling (DEC-15/16). Before release, settle metadata and retention (DEC-07/09/14), workload, supported clients and limits (DEC-03/04/08/13).
 
 Release requires evidence for all P0 rows and NFRs, a clean Compose deployment, restart and clean-environment restore, authorized history decryption, cross-user rejection, temporary non-persistence inspection, three-person encrypted room flows, direct voice/media flows in both locales and bounded abuse tests. The PRD also requires a documented distributed configuration; support and free-hosting claims must match actual results. A failed feasibility target triggers explicit scope/deployment review rather than a silent requirement change.
 
@@ -254,3 +269,4 @@ Every PRD functional ID and NFR appears once in the tables above. Future issues,
 | Version | Change |
 |---|---|
 | 0.1.0 | Initial review draft, preserving PRD IDs and recording the 2026-11-25 license and public verification decisions. |
+| 0.1.1 | Record approved web MVP priorities, the creation-time deadline and account recovery behavior after loss of a trusted device. |
