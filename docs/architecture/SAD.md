@@ -174,7 +174,7 @@ The following are proposals to turn into ADRs after review; none is marked accep
 
 Before building features, validate the proposed process/import/network boundaries, exact deployment resource budget, protocol compatibility, recording formats, encrypted playback and auth origins. Validation work must be separately authorized after this planning phase. No proof of feasibility exists yet.
 
-Next detailed specifications are the threat model and encryption/key-lifecycle design, accepted ADRs, API and WebSocket contracts, logical/physical database design, UI/use cases, deployment and testing plans. Each must cite SRS/PRD IDs. A documented unsupported requirement is a decision to revisit, not a reason to silently remove it.
+The [messaging threat model](THREAT_MODEL.md) records trust boundaries, candidate controls and validation evidence for both messaging modes. Use it when reviewing the protocol and key lifecycle, architecture decisions, API and WebSocket contracts, data model, deployment and test plans. Cite the applicable SRS and PRD requirements in each specification.
 
 | Version | Change |
 |---|---|
