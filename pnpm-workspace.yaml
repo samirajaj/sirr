@@ -1,0 +1,18 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Install explicitly (CI uses --frozen-lockfile); scripts must not install implicitly.
+verifyDepsBeforeRun: false
+
+allowBuilds:
+  '@nestjs/core': false
+  esbuild: true
+  sharp: true
+
+minimumReleaseAgeExclude:
+  - '@nestjs/common@12.6.2'
+  - '@nestjs/core@12.6.2'
+  - '@nestjs/platform-express@12.6.2'
+  - '@types/node@26.6.10'
+  - '@types/react@19.3.3'

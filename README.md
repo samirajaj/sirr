@@ -2,7 +2,7 @@
 
 An open-source, self-hostable messaging project for temporary private text rooms and persistent administrator-to-user conversations.
 
-**Status — early development.** The current repository contains the design, contribution workflow and development dependencies. The planned stack is TypeScript, Next.js, NestJS, PostgreSQL and Docker.
+**Status — early development.** The foundation preview provides bilingual public pages and an API liveness check. The planned messaging stack is TypeScript, Next.js, NestJS, PostgreSQL and Docker.
 
 ## Planned experience
 
@@ -18,6 +18,17 @@ See the [requirements](docs/requirements/PRD.md), [software specification](docs/
 Start with [CONTRIBUTING.md](CONTRIBUTING.md), the [workflow](docs/community/WORKFLOW.md), [publication boundaries](docs/community/PUBLICATION.md) and [Code of Conduct](CODE_OF_CONDUCT.md). Review the [security policy](SECURITY.md) before discussing a vulnerability publicly.
 
 Find current work and discussion in [GitHub Issues](https://github.com/samirajaj/sirr/issues). Follow status on the [development board](https://github.com/users/samirajaj/projects/1). Maintainers can find the bootstrap files in the [project setup guide](docs/community/GITHUB_SETUP.md).
+
+## Run the foundation preview
+
+Use Node.js 24–26 and the pnpm version listed in `package.json`.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Open `http://127.0.0.1:3000/en` for English or `http://127.0.0.1:3000/ar` for Arabic. The API liveness endpoint is at `http://127.0.0.1:3001/api/v1/health`. Run `pnpm typecheck` and `pnpm test` to verify local changes.
 
 ## Local development dependencies
 
