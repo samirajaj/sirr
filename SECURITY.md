@@ -6,9 +6,7 @@ Sirr has no supported application release yet. Encryption, authentication, non-p
 
 ## Reporting
 
-Do not open public issues containing credentials, private conversation content, exploit secrets or unpatched sensitive vulnerability details. GitHub private vulnerability reporting, if enabled on this repository, is the preferred future intake. Its availability has not been verified and no private reporting email is published yet.
-
-A verified private reporting channel, supported-version policy and response process are release prerequisites. Until a private channel exists, a public issue may request a private contact without disclosing the vulnerability itself. Do not assume a response-time commitment or bounty program exists.
+Private vulnerability reporting is pending setup. To request a private contact, open an issue that only asks for a contact method. Share vulnerability details, credentials and affected data through a verified private channel. Follow setup progress in the [private reporting task](https://github.com/samirajaj/sirr/issues/23).
 
 ## Contributor responsibilities
 

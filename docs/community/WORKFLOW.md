@@ -47,7 +47,7 @@ Each task states the concrete deliverable and evidence. Example: compare candida
 
 Use `<type>/<issue-number>-<short-kebab-case-description>` once an issue exists. Types: `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `ci`, `build`, `spike`. Examples with illustrative numbers: `docs/42-define-key-recovery`, `build/51-add-dev-compose`, `fix/63-reject-expired-room-sends`.
 
-Before issue numbers exist, a short description such as `docs/prepare-community-workflow` is acceptable. Do not invent issue numbers, put names/secrets into branch names, or create permanent branches per feature. Branch from current `main`; use forks for external contributors. Branch creation and commits remain actions, not consequences of merely writing this policy.
+For work without an issue number, use a short description such as `docs/prepare-community-workflow`. Use an existing issue number when one exists. Branch from `main`, and use a fork if you are an external contributor.
 
 ## Commit messages and pull requests
 

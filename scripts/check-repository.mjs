@@ -37,7 +37,7 @@ for (const match of prd.matchAll(/^\|\s*((?:TMP|ABU|MSG|MED|ADM|WEB|MOB|DEP)-\d+
   assert.ok(new RegExp(`^\\|\\s*${match[1]}\\s*\\|\\s*${match[2]}\\s*\\|`, 'm').test(srs), `Priority changed: ${match[1]}`);
 }
 
-const ignored = ['.env', 'apps/web/.env.production', 'docs/context/SIRR_CODEX_CONTEXT.md', 'docs/context/PROJECT_REVIEW.md', 'secrets/admin.key', 'backups/prod.dump', 'data/postgres/PG_VERSION', 'uploads/user.pdf', '.codex/config.toml', '.aws/credentials', 'android/release.keystore', 'apps/web/node_modules/package/index.js', 'playwright-report/index.html', 'compose.override.yml'];
+const ignored = ['.env', 'apps/web/.env.production', 'docs/context/private-notes.md', 'docs/context/local-review.md', 'secrets/admin.key', 'backups/prod.dump', 'data/postgres/PG_VERSION', 'uploads/user.pdf', '.codex/config.toml', '.aws/credentials', 'android/release.keystore', 'apps/web/node_modules/package/index.js', 'playwright-report/index.html', 'compose.override.yml'];
 const publicFiles = ['.env.example', 'compose.dev.yml', '.dockerignore', '.github/ISSUE_TEMPLATE/story.yml', '.github/workflows/tooling.yml', 'docs/requirements/PRD.md', 'docs/architecture/SAD.md', 'docs/planning/DECISIONS.md', 'apps/server/migrations/001-init.sql', 'pnpm-lock.yaml', 'AGENTS.md', 'tests/fixtures/synthetic-message.json'];
 const candidates = [...ignored, ...publicFiles];
 const check = spawnSync('git', ['check-ignore', '--no-index', '--stdin', '-z'], { input: `${candidates.join('\0')}\0`, encoding: 'utf8' });
