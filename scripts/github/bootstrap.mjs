@@ -73,30 +73,23 @@ ${item.acceptance.map(text => `- [ ] ${text}`).join('\n')}
 
 ## Traceability and dependencies
 
-- Requirements/decisions: ${item.requirements.join(', ')}
-- Epic: ${item.epic ? ref(item.epic) : `${item.key} (this epic)`}
-- Depends on: ${item.dependsOn.length ? item.dependsOn.map(ref).join(', ') : 'None recorded; review before Ready.'}
-- Priority: ${item.priority}; milestone: ${item.milestone}; proposed effort: ${item.effort}
-- Sources: \`docs/requirements/SRS.md\`, \`docs/planning/DECISIONS.md\`, \`docs/planning/ROADMAP.md\` (local drafts may await repository publication).
-
-## Readiness
-
-Initial state is Backlog. Review scope, dependencies and authorization before implementation. Prepared files are not evidence of deployment or validated security. Never include secrets or real private conversation data in public evidence.
+- **Requirements and decisions** ${item.requirements.join(', ')}
+- **Epic** ${item.epic ? ref(item.epic) : `${item.key} (this epic)`}
+- **Dependencies** ${item.dependsOn.length ? item.dependsOn.map(ref).join(', ') : 'None recorded'}
+- **Priority** ${item.priority} · **Milestone** ${item.milestone} · **Proposed effort** ${item.effort}
+- **Sources** \`docs/requirements/SRS.md\`, \`docs/planning/DECISIONS.md\`, \`docs/planning/ROADMAP.md\`
 `;
 }
 
 export function renderBacklog(manifest) {
-  return `# Sirr Initial Community Backlog
+  return `# Sirr Project Bootstrap Index
 
-Generated from [github-project.json](github-project.json). Review the manifest before running the owner-only [GitHub setup](../community/GITHUB_SETUP.md). These ${manifest.issues.length} items are prepared locally, not created or completed remotely. Stable keys are not GitHub issue numbers. This is an initial planning/feasibility backlog with representative future stories, not a complete implementation decomposition.
-
-All items start in Backlog. Effort is provisional; no due dates or calendar estimates are assigned. Existing community issue content/status is preserved when setup is rerun.
+This index lists the ${manifest.issues.length} entries in the [bootstrap manifest](github-project.json). Follow current scopes, acceptance criteria and status in [GitHub Issues](https://github.com/${manifest.repository}/issues). See the [project maintenance guide](../community/GITHUB_SETUP.md) for bootstrap instructions.
 
 | Key | Kind | Title | Milestone | Dependencies |
 |---|---|---|---|---|
 ${manifest.issues.map(item => `| ${item.key} | ${item.kind} | ${item.title} | ${item.milestone} | ${item.dependsOn.join(', ') || 'None'} |`).join('\n')}
-
-${manifest.issues.map(item => `## ${item.key} ${item.title}\n\n${issueBody(item)}`).join('\n')}`;
+`;
 }
 
 export function applyManifest(manifest, api, log = console.log) {

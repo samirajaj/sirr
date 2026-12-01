@@ -1,10 +1,10 @@
-# Owner Run GitHub Project Setup
+# GitHub Project Maintenance
 
-This workflow creates community planning resources without connecting the owner's GitHub account to this conversation. The owner reviews and runs the script in their own terminal. No credential or token belongs in chat, repository files or issue bodies.
+Use this guide to maintain the [Sirr development board](https://github.com/users/samirajaj/projects/1) and its bootstrap configuration. Contributors can follow status and join discussions in [GitHub Issues](https://github.com/samirajaj/sirr/issues).
 
-## What is prepared
+## Bootstrap configuration
 
-The [manifest](../planning/github-project.json) defines one public **Sirr — Development** Project linked to `samirajaj/sirr`, five workflow fields, 23 labels, eight milestones and 28 initial issues. These include eight epics, technical/decision tasks, two feasibility spikes and three representative future user stories. The [backlog](../planning/BACKLOG.md) is generated from that manifest; it is not a complete decomposition of all future product work.
+The [manifest](../planning/github-project.json) defines the bootstrap configuration for one public Project linked to `samirajaj/sirr`. It includes five workflow fields, 23 labels, eight milestones and 28 initial issues. The generated [bootstrap index](../planning/BACKLOG.md) lists those entries.
 
 The script creates a new board as public because the manifest contains public community work. It refuses an existing private board with the same name rather than changing its visibility. It does not create commits, push files, install software, change repository permissions or create authentication tokens.
 
@@ -18,11 +18,11 @@ node --test scripts/github/bootstrap.test.mjs
 node scripts/check-repository.mjs
 ```
 
-No argument also means dry-run. Dry-run does not authenticate or contact GitHub. Review issue wording, dependencies, milestone/priority and proposed effort in the manifest. After edits, run `node scripts/github/bootstrap.mjs --render-backlog` to regenerate the readable backlog.
+The default invocation previews the manifest offline. Review issue wording, dependencies, milestone, priority and effort before applying changes. Run `node scripts/github/bootstrap.mjs --render-backlog` after manifest edits to update the index.
 
 ## Authenticate locally and apply
 
-The owner needs GitHub CLI installed and a local login for **samirajaj** with repository write and Project write permissions. Authentication happens in the owner's own terminal/browser, not through this chat. Follow the official [GitHub CLI authentication guide](https://cli.github.com/manual/gh_auth_login). For a public repository, `public_repo` plus `project` OAuth scopes are sufficient for this script's intended resource operations; actual account/repository permissions must also allow them. Do not grant unrelated admin or delete permissions.
+The script checks that the active GitHub CLI account matches the owner in the manifest. Use an account with repository and Project write permissions. For this public repository, the script requires access covered by the `public_repo` and `project` OAuth scopes. Follow the [GitHub CLI authentication guide](https://cli.github.com/manual/gh_auth_login).
 
 An owner-managed classic OAuth login may use:
 
@@ -32,7 +32,7 @@ gh auth status --hostname github.com
 gh api --hostname github.com user --jq .login
 ```
 
-GitHub CLI may request its own baseline scopes in addition; inspect the browser's requested permissions before accepting. The script does not request/expand scopes itself. Existing logins can follow [gh auth refresh](https://cli.github.com/manual/gh_auth_refresh) as appropriate. Do not run `gh auth token` to paste credentials into the conversation. If you do not want agent processes to use this login, perform authentication and `--apply` yourself outside an agent-controlled session.
+Keep credentials in GitHub CLI's authentication store. For an existing login, see [gh auth refresh](https://cli.github.com/manual/gh_auth_refresh).
 
 After reviewing the exact manifest, run:
 
@@ -40,7 +40,7 @@ After reviewing the exact manifest, run:
 node scripts/github/bootstrap.mjs --apply
 ```
 
-`--apply` makes remote writes immediately; it is not another preview. It checks the identity and repository before mutation, enumerates existing resources and refuses ambiguous issue markers/fields. The current environment has not executed this command against live GitHub. Local tests use a fake service; they do not prove current remote permissions or API compatibility.
+`--apply` writes to GitHub after checking the active account, target repository, and existing resources. The unit tests use a simulated GitHub client. Verify account permissions and inspect the resulting resources when applying changes.
 
 ## Reruns and interruption
 
@@ -50,14 +50,14 @@ The script initializes Status options only on a newly created empty board. Exist
 
 If interrupted during board visibility/status initialization, reconcile those properties manually before rerunning. If interrupted while assigning a newly added item's fields, fill missing values manually; reruns deliberately do not reset existing item fields. Permission failures or partial runs must not be reported as successful full setup. No deletion or rollback is automatic.
 
-## Owner setup after creation
+## Project maintenance
 
-1. Open the printed Project URL; confirm the linked repository, issue count, milestones, fields and initial statuses. Verify the board is intentionally public and contains no private context.
+1. Open the Project URL to confirm the linked repository, milestones and fields. Verify that public items contain publication-safe information.
 2. Add Board, Backlog, Milestone and Security/Decisions views described in the [workflow](WORKFLOW.md). Use native milestone metadata instead of a duplicate manually synchronized field.
 3. Optionally enable built-in workflows for new items or closed issues after deciding how they affect epics and security gates. These automations and UI views are not created by the script.
 4. Use native sub-issue/dependency relationships if desired. Issue bodies already link dependencies and epic issues; the script does not claim to create native relationships.
-5. Review/publish local files through Git separately. Issue forms, CODEOWNERS, security policy and workflows do not become active merely because issues are created. No commit/push is included in setup.
+5. Use pull requests to review changes to issue forms, CODEOWNERS, security policy and workflows.
 6. Configure verified private vulnerability intake and suitable `main` rules. Required CI checks should name checks that actually exist and have run; avoid impossible solo-maintainer review requirements.
 7. Triage items into Ready only after dependency and design review. Do not treat all P0 work as immediately approved implementation.
 
-References: [GitHub CLI Project scopes](https://cli.github.com/manual/gh_project), [Projects API](https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/using-the-api-to-manage-projects), [issue forms](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms).
+See the [GitHub CLI Project scopes](https://cli.github.com/manual/gh_project), [Projects API](https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/using-the-api-to-manage-projects) and [issue form documentation](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms).

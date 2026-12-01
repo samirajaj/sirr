@@ -4,14 +4,14 @@
 |---|---|
 | Version | 0.1.0 |
 | Date | 2026-11-25 |
-| Status | Proposed sequence; documentation work only is currently authorized |
+| Status | Proposed delivery sequence |
 | Inputs | [Public decisions](DECISIONS.md), [SRS](../requirements/SRS.md), [SAD](../architecture/SAD.md) |
 
 ## 1 Delivery rules
 
-Keep PRD milestones M0 through M6 and existing P0/P1/P2 meanings. This roadmap adds explicit documentation/decision gates without renaming the milestones or inventing calendar commitments. No effort or calendar estimate is a delivery commitment before scope and feasibility review.
+The roadmap follows milestones M0 through M6 and the requirement priorities in the PRD. Milestone completion depends on the review and evidence listed below.
 
-Application scaffolding, executable feasibility spikes and feature implementation require a subsequent instruction. Current product specifications are review drafts. The owner subsequently requested community workflow, Project/backlog preparation and Docker support (DEC-17). Development dependency configuration and local GitHub setup tooling are in scope; no commits, pushes or remote writes are performed. The owner will run GitHub setup using their own account without connecting it to this conversation.
+Use the [decision register](DECISIONS.md) for accepted product and architecture decisions. Track work, discussions and acceptance evidence on the [development board](https://github.com/users/samirajaj/projects/1) and in [GitHub Issues](https://github.com/samirajaj/sirr/issues).
 
 Arabic and English begin in foundation work, not translation after feature completion. Direct microphone recording, private media, administrator MFA and first-login password change retain PRD P0 priority, with DEC-11 recording provisional scope differences. E2EE release claims wait for evidence; planning documents and primitive selection are insufficient.
 
@@ -23,7 +23,7 @@ Arabic and English begin in foundation work, not translation after feature compl
 | Repository review | Written with decision register | Confirm interpretation and resolve outstanding product questions. |
 | SRS | Initial draft with all PRD IDs and acceptance criteria | Review behavior, priorities and proposed refinements. |
 | SAD | Initial proposal | Review runtime boundaries; decide which ADR candidates to evaluate. |
-| Roadmap | Initial proposal | Confirm sequence and authorize the next documentation/feasibility step. |
+| Roadmap | Initial proposal | Review milestone entry and exit criteria. |
 | Detailed security/contracts/operations docs | Not yet written | Produce in dependency order below; do not treat them as completed by the SAD. |
 
 Owner decisions recorded on 2026-11-25: use the existing AGPL v3 text; require email verification by default in public deployments with explicit operator disablement. License/name review DEC-05 and verification DEC-07 are partially resolved; naming, SMTP and metadata lifetime remain open.
@@ -107,7 +107,7 @@ Implement persistent text/history, encrypted attachments and direct microphone r
 
 Run the approved security review, meaningful integration/end-to-end/load checks, dependency review, Arabic/English/accessibility assessment, metadata/log inspection and full deployment/restore exercise. Reconcile privacy/security/retention/support documents with actual behavior and residual risks. Validate at least one distributed profile required by the PRD; any free-hosting claim requires its own current evidence.
 
-**Exit:** evidence for every P0 ID/NFR, remediated release-blocking findings, tested recovery/backup procedures, accurate support limits and a reviewable release candidate. Publishing, tagging and remote writes require explicit user instruction. Never equate “E2EE implemented” with “absolute secrecy.”
+**Exit:** evidence for every P0 ID/NFR, remediated release-blocking findings, tested recovery/backup procedures, accurate support limits and a reviewable release candidate. Release maintainers review the evidence and approve release artifacts and tags.
 
 **Traceability:** all P0 IDs and NFRs, PRD section 10, DEC-01/02/03/04/06/07/08/09/11/12/13/14/15/16.
 
@@ -123,11 +123,11 @@ Later P1 work also includes reconnect/admission/presence, read/reply/unread stat
 
 ## 5 Dependency order and evidence
 
-The primary sequence is documentation/decisions → M0 → M1 → M2 → M3 → M4 → M5 → M6. Protocol/recovery work spans both messaging modes and must start before M2, rather than waiting until persistent messaging. Authentication isolation and media experiments may be designed during M0, but delivery milestones do not imply permission to run parallel implementation now.
+The delivery sequence is documentation and decisions → M0 → M1 → M2 → M3 → M4 → M5 → M6. Start protocol and recovery work before M2 because it spans both messaging modes. Include authentication isolation and media experiments in the M0 feasibility review.
 
 For each future work item, record PRD/SRS IDs, dependency decisions, behavior, failure cases and required evidence. “Done” means reviewed changes, applicable checks and updated documentation, with no unsupported security claim. Never mark an experiment complete merely because it is documented here.
 
-The GitHub Project, labels, issues and milestone board are prepared locally through the [community workflow](../community/WORKFLOW.md), [backlog](BACKLOG.md) and [setup guide](../community/GITHUB_SETUP.md). They remain uncreated remotely until the owner executes setup. Repository creation is already complete and must not be duplicated as a new implementation task.
+The [community workflow](../community/WORKFLOW.md) defines issue and review practices. The [bootstrap index](BACKLOG.md) lists the initial manifest entries. The [project maintenance guide](../community/GITHUB_SETUP.md) covers the GitHub setup tools.
 
 ## 6 Immediate next review
 

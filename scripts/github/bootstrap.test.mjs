@@ -147,7 +147,8 @@ test('existing incompatible field options are never overwritten', () => {
 
 test('rendered backlog stays synchronized with the reviewed manifest', () => {
   const expected = renderBacklog(manifest);
-  assert.match(expected, /prepared locally, not created/);
+  assert.match(expected, /github\.com\/samirajaj\/sirr\/issues/);
+  assert.doesNotMatch(expected, /## Acceptance criteria/);
   const actual = readFileSync(new URL('../../docs/planning/BACKLOG.md', import.meta.url), 'utf8');
   assert.equal(actual.replaceAll('\r\n', '\n'), expected);
 });
