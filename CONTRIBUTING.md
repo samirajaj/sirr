@@ -1,6 +1,6 @@
 # Contributing to Sirr
 
-Sirr is in the planning phase. Current contributions should improve requirements, threat modeling, architecture decisions, community tooling and bounded feasibility plans. Discuss application implementation before starting it; an issue in Backlog is not approval of its proposed design.
+Sirr is in early development. Current contributions focus on requirements, threat modeling, architecture decisions, community tooling and bounded feasibility work. Use the [development board](https://github.com/users/samirajaj/projects/1) to find work ready for contribution and discuss the scope in its issue.
 
 ## Start with the project context
 
@@ -14,7 +14,7 @@ Technical documentation, identifiers, code comments, commits and pull requests u
 2. Agree on scope, requirement IDs, dependencies and acceptance criteria. Large protocol/auth/deployment changes require an ADR before implementation.
 3. Fork the repository if needed, and create a short-lived branch using the [naming rules](docs/community/WORKFLOW.md).
 4. Make one focused change. Keep requirements and evidence aligned; do not add mandatory BaaS or paid dependencies.
-5. Run checks appropriate to the change. For current tooling, run `node --test scripts/github/bootstrap.test.mjs` and `node scripts/github/bootstrap.mjs --dry-run`. Validate Compose as described in its guide; application tests do not exist yet.
+5. Run the checks relevant to the change. For repository documentation and tooling, run `node scripts/check-repository.mjs`, `node --test scripts/github/bootstrap.test.mjs` and `node scripts/github/bootstrap.mjs --dry-run`. Use the Docker development guide to validate Compose changes.
 6. Review the complete diff and staged file list against the [publication policy](docs/community/PUBLICATION.md).
 7. Open a pull request using the template. Explain the problem/result, cite issues and PRD/SRS IDs, and report checks actually performed with any limitations.
 

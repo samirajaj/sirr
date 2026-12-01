@@ -16,7 +16,7 @@ Sirr publishes product requirements, architecture, source code, tests, deploymen
 
 Real runtime data must never be repurposed as public fixtures. Keep migrations trackable: this repository deliberately does not ignore every `*.sql`, `*.json`, archive or media file because those extensions can contain legitimate source/test assets. Review actual content before staging.
 
-The public [decision register](../planning/DECISIONS.md) replaces links to private handoffs. Excluding the context directory does not remove requirements; approved product decisions remain public.
+Use the [decision register](../planning/DECISIONS.md) to cite approved product decisions in issues and pull requests.
 
 ## Review before staging
 
