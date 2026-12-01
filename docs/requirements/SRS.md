@@ -237,6 +237,21 @@ These refinements close specification gaps and require review; they do not repla
 | SRS-D05 | DEP-03, NFR-01 | Same artifact runtime public config, validated origins, documented session transport and secret separation. |
 | SRS-D06 | ADM-03, NFR-10 | Safe administrator bootstrap and MFA/key recovery documentation without public default credentials. |
 
+### 8.1 Initial scope review
+
+The 2026-12-01 traceability check matched all 80 PRD requirement IDs and verified the assigned product priorities. P0 includes direct microphone recording (MED-01), first-login password changes (ADM-02), administrator MFA (ADM-03) and accessible themes (WEB-07). P1 includes read states and replies (MSG-08), export and deletion controls (MSG-10 and ADM-10), and PWA installation (WEB-08). Scope confirmation under DEC-11 is pending. [TASK-003](https://github.com/samirajaj/sirr/issues/12)
+
+The owner decision under DEC-07 sets the public email verification default. The derived requirements below have open decisions or verification work.
+
+| Proposal | Review finding | Follow-up |
+|---|---|---|
+| SRS-D01 | Confirm when the deadline starts and specify how joins and sends are rejected when expiry occurs before scheduled cleanup (DEC-16). | [TASK-010](https://github.com/samirajaj/sirr/issues/19) |
+| SRS-D02 | Define whether a failed allocation consumes the verification grant and what attempt metadata may be retained. Verify that concurrent attempts respect room limits. | [TASK-009](https://github.com/samirajaj/sirr/issues/18), [TASK-010](https://github.com/samirajaj/sirr/issues/19) |
+| SRS-D03 | Define durable acknowledgment, the expected result when provisioning or sending is retried, and when revocation takes effect on live sockets. | [TASK-008](https://github.com/samirajaj/sirr/issues/17), [TASK-010](https://github.com/samirajaj/sirr/issues/19) |
+| SRS-D04 | Specify when quota is reserved and released and how restart reconciles staged ciphertext with storage accounting. | [TASK-010](https://github.com/samirajaj/sirr/issues/19) |
+| SRS-D05 | A local preview check changed the public API origin using the same Next.js build. Distributed deployment, TLS and session-origin checks are pending. | [TASK-008](https://github.com/samirajaj/sirr/issues/17), [TASK-015](https://github.com/samirajaj/sirr/issues/24), [SPIKE-001](https://github.com/samirajaj/sirr/issues/25) |
+| SRS-D06 | Decide administrator bootstrap and MFA recovery, and specify how a credential reset affects access to historical keys. | [TASK-006](https://github.com/samirajaj/sirr/issues/15), [TASK-008](https://github.com/samirajaj/sirr/issues/17) |
+
 ## 9 Open decisions and release gates
 
 The [public decision register](../planning/DECISIONS.md) is the decision list, including DEC-11 through DEC-16. DEC-05 license and DEC-07 default verification are resolved only in the stated respects. No protocol, provider, token transport or key-recovery model is selected by this SRS. DEC-17 records community/tooling work separately from application implementation.
