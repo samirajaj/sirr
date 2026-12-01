@@ -1,0 +1,16 @@
+{
+  "name": "@sirr/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "cross-env NEXT_TELEMETRY_DISABLED=1 next dev --hostname 127.0.0.1",
+    "build": "cross-env NEXT_TELEMETRY_DISABLED=1 next build",
+    "start": "cross-env NEXT_TELEMETRY_DISABLED=1 next start --hostname 127.0.0.1",
+    "typecheck": "cross-env NEXT_TELEMETRY_DISABLED=1 next typegen && tsc --noEmit"
+  },
+  "dependencies": {
+    "@sirr/contracts": "workspace:*", "@sirr/i18n": "workspace:*",
+    "next": "16.4.6", "react": "19.3.1", "react-dom": "19.3.1"
+  },
+  "devDependencies": { "@types/react": "19.3.3", "@types/react-dom": "19.3.0" }
+}
