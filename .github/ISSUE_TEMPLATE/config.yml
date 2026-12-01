@@ -2,4 +2,4 @@ blank_issues_enabled: false
 contact_links:
   - name: Security reporting policy
     url: https://github.com/samirajaj/sirr/security/policy
-    about: Read the policy before disclosing a vulnerability. Never include secrets in a public issue.
+    about: Follow the policy to submit a vulnerability report privately.
