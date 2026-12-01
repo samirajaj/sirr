@@ -255,19 +255,19 @@ The detailed technical selection and cryptographic protocol belong in the Softwa
 | ID | Decision or risk | Status |
 |---|---|---|
 | DEC-01 | Established encryption protocol, group membership and key authentication | Open — security release blocker |
-| DEC-02 | Persistent device enrollment, key recovery and historical access after password reset | Open — persistent release blocker |
+| DEC-02 | Persistent device enrollment, key recovery and historical access after password reset | Account recovery after loss of the last trusted device restores access to future messages. Trusted-device enrollment and administrator continuity are open. |
 | DEC-03 | Free hosting: WebSocket uptime, writable persistent disk, memory, SMTP, database access and bandwidth | Open — feasibility blocker |
 | DEC-04 | Default locale and final resource limits | Proposed |
-| DEC-05 | Open-source license (AGPL-3.0 proposed) and name/trademark availability | Open |
+| DEC-05 | Open-source license and name/trademark availability | AGPL v3 license text accepted. Name and trademark review is open. |
 | DEC-06 | Final temporary-service isolation and combined hosting profile | Open |
-| DEC-07 | Email verification policy, metadata retention and production SMTP source | Open |
+| DEC-07 | Email verification policy, metadata retention and production SMTP source | Email verification is enabled by default for public room creation with an explicit operator override. Retention and production SMTP are open. |
 | DEC-08 | Browser/codec support matrix and practical encrypted video playback | Open |
 | DEC-09 | Persistent retention/deletion policy and legal requirements for deployment jurisdictions | Open |
 | DEC-10 | iOS signing and distribution | Deferred |
 
 ## 12. Approval and next documents
 
-This document is a product baseline for review, not evidence of implemented functionality. After approval, derive the SRS, System Architecture Document, threat model, ADRs, API contracts and GitHub issues from its requirement IDs. Changes to scope should be recorded and reviewed before implementation.
+The PRD defines the product baseline. Use the [SRS](SRS.md) for acceptance behavior, the [architecture proposal](../architecture/SAD.md) for system boundaries and the [decision register](../planning/DECISIONS.md) for current scope and decision status. Cite the requirement IDs in threat models, ADRs, API contracts and GitHub issues.
 
 | Version | Change |
 |---|---|
