@@ -1,0 +1,64 @@
+# Disposable local PaaS capability trial. No published endpoints.
+x-node: &node
+  image: node:24-bookworm-slim
+  mem_limit: 192m
+  cpus: 0.5
+  volumes: ["./hosting-http.mjs:/probe.mjs:ro"]
+  networks: [trial]
+
+x-postgres: &postgres
+  image: postgres:18
+  cpus: 0.5
+  mem_limit: 384m
+  networks: [trial]
+  environment:
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Test password required}
+  healthcheck:
+    test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+    interval: 2s
+    timeout: 2s
+    retries: 30
+
+services:
+  db:
+    <<: *postgres
+    volumes: ["trust:/trust"]
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - |
+        umask 077
+        openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=db -addext subjectAltName=DNS:db -keyout /tmp/server.key -out /trust/db.crt
+        chown postgres /tmp/server.key
+        chmod 644 /trust/db.crt
+        umask 022
+        install -d -m 700 -o postgres -g postgres "$$PGDATA"
+        exec docker-entrypoint.sh postgres -c ssl=on -c ssl_cert_file=/trust/db.crt -c ssl_key_file=/tmp/server.key
+  recovery:
+    <<: *postgres
+  client:
+    image: postgres:18
+    entrypoint: ["sleep", "infinity"]
+    cpus: 0.5
+    mem_limit: 192m
+    networks: [trial]
+    volumes: ["trust:/trust:ro"]
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Test password required}
+  service:
+    <<: *node
+    command: ["node", "/probe.mjs", "server"]
+    volumes: ["./hosting-http.mjs:/probe.mjs:ro", "media:/objects"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  peer:
+    <<: *node
+    command: ["sleep", "infinity"]
+networks:
+  trial:
+    internal: true
+volumes:
+  trust:
+  media:
