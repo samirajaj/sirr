@@ -94,7 +94,21 @@ export class TemporaryRelay {
         this.leave(id, target);
         continue;
       }
+      // Transport callbacks may have closed a peer or changed the roster.
+      // Check both approvals again at the point of delivery.
+      if (members.get(peer) !== member || !this.admitted(id, peer)) throw new RoomError('DENIED');
+      if (members.get(target) !== membership) continue;
+      try {
+        if (!this.admitted(id, target)) {
+          this.leave(id, target);
+          continue;
+        }
+      } catch {
+        this.leave(id, target);
+        continue;
+      }
       this.#active(id);
+      if (members.get(peer) !== member) throw new RoomError('DENIED');
       if (members.get(target) !== membership) continue;
       try {
         if (!target.offer(frame)) this.leave(id, target);
