@@ -13,6 +13,7 @@ await withProject(new URL('restore.yml', import.meta.url), {}, async compose => 
   ], { timeout: 20_000 })).stdout.trim();
   const migration = name => readFileSync(new URL('../../apps/server/migrations/' + name, import.meta.url), 'utf8');
   await sql(migration('001-managed-conversations.sql'));
+  await sql(migration('002-managed-messages.sql'));
   const admin = await sql("INSERT INTO managed.accounts (login,is_admin,enabled) VALUES ('admin',true,true) RETURNING id");
   const provision = login => sql(`BEGIN;
     INSERT INTO managed.accounts (login,is_admin,enabled,administrator_id,conversation_id)
@@ -44,11 +45,30 @@ await withProject(new URL('restore.yml', import.meta.url), {}, async compose => 
   assert.equal(await access(other, foreignDevice, foreign, object), 'f');
   assert.equal(await access(other, foreignDevice, room, object), 'f');
   assert.equal(await access(other, foreignDevice, foreign, randomUUID()), 'f');
+  const command = randomUUID();
+  const append = (id, payload, target = room) =>
+    `SELECT managed.append_message('${member}',1,'${ownDevice}','${target}','${id}',decode('${payload}','hex'))`;
+  const denied = code => error => error.stderr?.includes(code);
+  await assert.rejects(sql(append(command, '1234', foreign)), denied('NOT_FOUND'));
+  const receipts = await Promise.all(Array.from({ length: 4 }, () => sql(append(command, '1234'))));
+  assert.deepEqual(receipts, ['1', '1', '1', '1']);
+  await assert.rejects(sql(append(command, 'abcd')), denied('CONFLICT'));
+  await sql(`BEGIN; ${append(randomUUID(), '2345')}; ROLLBACK`);
+  assert.equal(await sql('SELECT count(*) FROM managed.outbox'), '1');
+  assert.equal(await sql(append(randomUUID(), '3456')), '2');
+  assert.equal(await sql('SELECT count(*) FROM managed.messages'), '2');
+  assert.equal(await sql('SELECT count(*) FROM managed.outbox'), '2');
+  compose('restart', 'source');
+  compose('up', '-d', '--wait', '--wait-timeout', '60', 'source');
+  assert.equal(await sql(append(command, '1234')), '1');
+  assert.equal(await sql("SELECT encode(ciphertext, 'hex') FROM managed.messages ORDER BY sequence"), '1234\n3456');
+  console.log('PASS retry, conflict, rollback, ordered restart and outbox');
   await sql(`UPDATE managed.devices SET authorized = false WHERE id = '${foreignDevice}'`);
   assert.equal(await access(other, foreignDevice, foreign), 'f');
   await sql(`UPDATE managed.accounts SET generation = generation + 1, enabled = false WHERE id = '${member}'`);
   assert.equal(await access(member, ownDevice, room), 'f');
   await sql(`UPDATE managed.accounts SET enabled = true WHERE id = '${member}'`);
   assert.equal(await access(member, ownDevice, room, object), 'f');
+  await assert.rejects(sql(append(command, '1234')), denied('NOT_FOUND'));
   console.log('PASS concurrent provisioning, membership, attachment ownership, revocation and stale session denial');
 });
