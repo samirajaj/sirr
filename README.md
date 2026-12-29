@@ -6,6 +6,8 @@ An open-source, self-hostable messaging project for temporary private text rooms
 
 ## Planned experience
 
+See the [feasibility results and limitations](docs/experiments/FEASIBILITY.md) for local hosting, access-control and browser experiments. The test components are separate from the public preview.
+
 - Accountless group text rooms with invitation-based access, a separate owner capability and no durable message history.
 - Administrator-provisioned accounts with one private administrator conversation per user, including text, direct voice recording and media.
 - Arabic and English from the beginning, with RTL/LTR support; web first and mobile later.
