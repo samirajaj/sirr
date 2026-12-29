@@ -60,6 +60,14 @@ The public project now has [Delivery](https://github.com/users/samirajaj/project
 
 Private vulnerability reporting returned enabled. The owner account received HTTP 403 when checking the reporter endpoint. No report was filed. The independent reporter route and maintainer notification still need a coordinated test under [#23](https://github.com/samirajaj/sirr/issues/23). With an authorized non-maintainer, verify that the private form opens, a clearly marked synthetic report reaches the maintainer privately, and the reporter can see the response. Close the test privately without a public issue or published advisory.
 
+### Repeat the owner checks
+
+From a trusted checkout with the owner's GitHub CLI session, run `node scripts/github/check-settings.mjs`. This read-only command checks the default branch, issue availability, merge commits, protection against deletion and force pushes, PR and approval requirements, resolved threads and the strict GitHub Actions check. It also checks CODEOWNERS errors, private vulnerability reporting, dependency alerts and automatic security fixes. Missing permissions or a failed request stop verification. Review any intentional settings changes against the [workflow](WORKFLOW.md) before updating expectations.
+
+The live command reads settings only. It does not read reports, submit forms, change settings, test notification delivery or verify the Project views. CI runs its offline fixtures as part of `pnpm test`. Keep owner credentials outside pull request workflows.
+
+On 2026-12-29 the settings check passed. Automatic dependency fixes were enabled and active. The required job now checks types, runs application and tooling tests, builds the workspace and smoke tests both compiled services. The repository permits merge commits. The maintainer removes the task branch after verifying each merge.
+
 ### Maintenance checklist
 
 1. Open the Project URL to confirm the linked repository, milestones and fields. Verify that public items contain publication-safe information.

@@ -49,13 +49,19 @@ Use `<type>/<issue-number>-<short-kebab-case-description>` once an issue exists.
 
 For work without an issue number, use a short description such as `docs/prepare-community-workflow`. Use an existing issue number when one exists. Branch from `main`, and use a fork if you are an external contributor.
 
+## One branch and one pull request per delivery
+
+Start each user story or task from an up-to-date `main`. Keep its implementation, tests and documentation in the same branch. Make individual commits for coherent changes. Push them together when the task is ready for review. Continue review fixes on the existing branch and pull request. Keep unrelated tasks separate. For an epic, name the concrete deliverable and reference the parent until its full acceptance criteria are met.
+
+Before merging, review the entire branch against the base and confirm the required check succeeded on the latest commit. Use a merge commit to keep the task's individual commits. Confirm the merge on `main`, delete the merged work branch and update its issue and Project status. Leave unrelated branches intact.
+
 ## Commit messages and pull requests
 
 Use `<type>(<optional-scope>): <imperative description>` in English. Common types: `feat`, `fix`, `docs`, `refactor`, `test`, `ci`, `build`, `chore`, `perf`, `revert`. Example: `build(docker): add local development dependencies`.
 
 Describe why/impact in the body when needed. Reference actual issues using `Refs #42`; use `Closes #42` only when the change satisfies that issue's acceptance criteria. Explain breaking behavior with `!` and a `BREAKING CHANGE:` footer. Do not title a documentation change `feat: implement encryption`.
 
-Keep commits/PRs focused and reviewable. PR titles follow the same convention so squash history is useful. PR descriptions lead with the problem and resulting behavior, then relevant decisions/IDs, verification and material limitations. Draft PRs are useful while work is incomplete; do not mark checks as passed before running them.
+Use the same convention for PR titles. PR descriptions lead with the problem and resulting behavior, then relevant decisions, IDs, verification and material limitations. Draft PRs are useful while work is incomplete. Mark checks as passed only after they run.
 
 Reference: [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/).
 
@@ -82,6 +88,6 @@ Review comments should name the behavior and consequence. Optional prefixes clar
 
 ## Repository controls and community operations
 
-Recommended owner setup: PR-based changes to `main`, prevent force pushes/deletion, require actual CI checks after they exist, and prefer squash merging. In a solo-maintainer phase, do not require an impossible second-person approval on the owner's own PRs. Add independent review requirements for sensitive changes as the reviewer pool grows. These are recommendations until configured and verified, not enforced guarantees.
+See the [verified controls and maintainer checks](GITHUB_SETUP.md) for branch rules and reporting settings. The choice to preserve task commits and remove the merged branch is part of the maintainer workflow. GitHub still allows other merge methods. Revisit independent review requirements as the reviewer pool grows.
 
 `CODEOWNERS` requests owner review when GitHub can resolve the owner. It does not by itself enforce approval. Enable a verified private vulnerability-reporting route before production. Labels, milestones and project fields are created by the owner-run bootstrap; views/automations/rulesets remain explicit manual setup tasks in the guide.
