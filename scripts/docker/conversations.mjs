@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { ManagedSessions } from '../../apps/server/dist/managed/sessions.js';
+import { listenManaged } from '../../apps/server/dist/managed/gateway.js';
+import { withProject } from './probe.mjs';
+
+const { Pool } = createRequire(new URL('../../apps/server/package.json', import.meta.url))('pg');
+const migrations = new URL('../../apps/server/migrations/', import.meta.url);
+
+export async function withConversations(check) {
+  await withProject(new URL('../../compose.dev.yml', import.meta.url), {
+    POSTGRES_PORT: '0', POSTGRES_USER: 'sirr_dev', POSTGRES_DB: 'sirr_dev',
+  }, async (compose, docker, password) => {
+    compose('up', '-d', '--wait', '--wait-timeout', '60', 'postgres');
+    const address = compose('port', 'postgres', '5432');
+    assert.match(address, /^127\.0\.0\.1:\d+$/);
+    const pool = new Pool({ host: '127.0.0.1', port: Number(address.split(':')[1]), password,
+      database: 'sirr_dev', user: 'sirr_dev', max: 4, connectionTimeoutMillis: 5000, statement_timeout: 5000 });
+    const sessions = new ManagedSessions();
+    let listener;
+    try {
+      for (const file of readdirSync(migrations).filter(name => name.endsWith('.sql')).sort()) {
+        await pool.query(readFileSync(new URL(file, migrations), 'utf8'));
+      }
+      async function provision(login, admin) {
+        const { rows: [account] } = await pool.query(
+          'INSERT INTO managed.accounts (login,is_admin,enabled,administrator_id,conversation_id) ' +
+          'VALUES ($1,$2,true,$3,CASE WHEN $2 THEN NULL ELSE gen_random_uuid() END) RETURNING id,conversation_id',
+          [login, !admin, admin?.id ?? null]);
+        const { rows: [device] } = await pool.query(
+          'INSERT INTO managed.devices(account_id,authorized) VALUES ($1,true) RETURNING id', [account.id]);
+        const verified = { accountId: account.id, generation: 1n, deviceId: device.id };
+        const { cookie, csrf } = sessions.issue(verified);
+        return { id: account.id, room: account.conversation_id, verified, cookie: cookie.split(';')[0], csrf };
+      }
+      const admin = await provision('admin');
+      const member = await provision('member', admin);
+      const other = await provision('other', admin);
+      listener = await listenManaged(pool, sessions);
+      const { origin } = listener;
+      async function request(actor, path, init = {}) {
+        return fetch(origin + '/api/v1/' + path, {
+          ...init, headers: { Origin: origin, Cookie: actor?.cookie ?? '', 'X-Sirr-CSRF': actor?.csrf ?? '', ...init.headers },
+          signal: AbortSignal.timeout(8000),
+        });
+      }
+      await check({ pool, admin, member, other, request, sessions, ...listener, compose, docker });
+    } finally {
+      await listener?.close();
+      await pool.end();
+    }
+  });
+}
