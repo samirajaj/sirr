@@ -46,6 +46,23 @@ test('invitation alone never joins, send and receive recheck current admission',
   assert.throws(() => relay.forward(room.id, sender, frame), /DENIED/);
 });
 
+test('reconnecting cannot reset the room join budget', async () => {
+  const { relay, room, enter, advance } = await setup();
+  for (let i = 0; i < 16; i++) relay.leave(room.id, enter());
+  assert.throws(() => enter(), /LIMITED/);
+  advance(1000);
+  assert.ok(enter());
+});
+
+test('deadline is checked after inspecting queues and before the handoff', async () => {
+  const { relay, room, enter, advance } = await setup();
+  const sender = enter();
+  const receiver = enter({ ...peer(), queuedBytes() { advance(300_000); return 0; } });
+  assert.throws(() => relay.forward(room.id, sender, new Uint8Array(1)), /ENDED/);
+  assert.equal(receiver.count, 0);
+  assert.ok(receiver.closed && sender.closed);
+});
+
 test('operation-time expiry and explicit termination close peers without a timer', async () => {
   for (const terminate of [true, false]) {
     const { relay, rooms, room, enter, advance } = await setup();
