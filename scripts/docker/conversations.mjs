@@ -15,8 +15,9 @@ export async function withConversations(check) {
     compose('up', '-d', '--wait', '--wait-timeout', '60', 'postgres');
     const address = compose('port', 'postgres', '5432');
     assert.match(address, /^127\.0\.0\.1:\d+$/);
-    const pool = new Pool({ host: '127.0.0.1', port: Number(address.split(':')[1]), password,
-      database: 'sirr_dev', user: 'sirr_dev', max: 4, connectionTimeoutMillis: 5000, statement_timeout: 5000 });
+    const connect = database => new Pool({ host: '127.0.0.1', port: Number(address.split(':')[1]), password,
+      database, user: 'sirr_dev', max: 4, connectionTimeoutMillis: 5000, statement_timeout: 5000 });
+    const pool = connect('sirr_dev');
     const sessions = new ManagedSessions();
     let listener;
     try {
@@ -45,7 +46,7 @@ export async function withConversations(check) {
           signal: AbortSignal.timeout(8000),
         });
       }
-      await check({ pool, admin, member, other, request, sessions, ...listener, compose, docker });
+      await check({ pool, admin, member, other, request, sessions, ...listener, compose, docker, connect });
     } finally {
       await listener?.close();
       await pool.end();

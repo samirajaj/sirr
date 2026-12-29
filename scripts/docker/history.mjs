@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { once } from 'node:events';
+import { resolve } from 'node:path';
+import { testGroup } from '../spikes/test-group.mjs';
+import { ManagedSessions } from '../../apps/server/dist/managed/sessions.js';
+import { listenManaged } from '../../apps/server/dist/managed/gateway.js';
+import { withConversations } from './conversations.mjs';
+
+const WebSocket = createRequire(resolve('apps/server/package.json'))('ws');
+await withConversations(async ({ pool, admin, member, other, request, origin, compose, connect }) => {
+  const room = member.room;
+  const path = 'conversations/' + room + '/messages';
+  const post = (actor, body, id = randomUUID()) => request(actor, path, { method: 'POST', body,
+    headers: { 'Content-Type': 'application/octet-stream', 'Idempotency-Key': id } });
+  const group = await testGroup([member.id, admin.id], room);
+  const marker = Buffer.from(randomUUID());
+  const frame = await group.send(0, marker);
+  const id = randomUUID();
+  assert.equal((await post(other, frame)).status, 404);
+  assert.equal((await post(member, Buffer.alloc(16_385))).status, 413);
+  assert.equal((await post(member, Buffer.alloc(0))).status, 400);
+  assert.equal((await post({ ...member, csrf: '' }, frame)).status, 403);
+  const { ticket } = await (await request(admin, 'socket-ticket', { method: 'POST' })).json();
+  const socket = new WebSocket(origin.replace('http:', 'ws:') + '/api/v1/events', 'sirr.v1',
+    { origin, headers: { Cookie: admin.cookie } });
+  const next = event => once(socket, event, { signal: AbortSignal.timeout(6000) });
+  await next('open');
+  socket.send(ticket);
+  assert.equal(String((await next('message'))[0]), 'ready');
+  socket.send(room);
+  assert.equal(String((await next('message'))[0]), 'subscribed');
+  const changed = next('message');
+  const attempts = await Promise.all(Array.from({ length: 4 }, () => post(member, frame, id)));
+  assert.equal(String((await changed)[0]), 'changed');
+  assert.deepEqual(attempts.map(r => r.status).sort(), [200, 200, 200, 201]);
+  const receipts = await Promise.all(attempts.map(r => r.json()));
+  assert.equal(receipts[0].sequence, '1');
+  assert.ok(receipts.every(r => r.commandId === id && r.acceptedAt === receipts[0].acceptedAt));
+  socket.close();
+  await next('close');
+  assert.equal((await post(member, Buffer.alloc(2), id)).status, 409);
+  assert.equal((await pool.query('SELECT count(*) FROM managed.outbox')).rows[0].count, '1');
+  const db = (...args) => compose('exec', '-T', 'postgres', ...args);
+  db('pg_dump', '-U', 'sirr_dev', '-Fc', '-f', '/tmp/history.dump', 'sirr_dev');
+  db('createdb', '-U', 'sirr_dev', 'restored');
+  db('pg_restore', '-U', 'sirr_dev', '-d', 'restored', '--single-transaction', '/tmp/history.dump');
+  const restored = connect('restored');
+  const sessions = new ManagedSessions();
+  const listener = await listenManaged(restored, sessions);
+  try {
+    const get = cookie => fetch(listener.origin + '/api/v1/' + path, { headers: { Origin: listener.origin, cookie } });
+    assert.equal((await get(admin.cookie)).status, 401);
+    await restored.query('UPDATE managed.accounts SET generation=generation+1');
+    const issue = actor => sessions.issue({ ...actor.verified, generation: 2n }).cookie.split(';')[0];
+    assert.equal((await get(issue(other))).status, 404);
+    const page = await (await get(issue(admin))).json();
+    assert.equal(page.watermark, '1');
+    const stored = Buffer.from(page.messages[0].ciphertext, 'base64url');
+    assert.ok(stored.equals(frame) && !stored.includes(marker));
+    assert.ok((await group.receive(1, stored)).equals(marker));
+  } finally {
+    await listener.close();
+    await restored.end();
+  }
+  for (let n = 0; n < 30; n++) assert.equal((await post(member, Buffer.from([n]))).status, 201);
+  const first = await (await request(admin, path)).json();
+  assert.equal(first.messages.length, 30);
+  assert.equal(first.watermark, '31');
+  assert.equal((await post(admin, Buffer.from([32]))).status, 201);
+  const cursor = path + '?before=' + first.next;
+  assert.equal((await request(member, cursor)).status, 404);
+  assert.equal((await request(admin, cursor + 'x')).status, 404);
+  const last = await (await request(admin, cursor)).json();
+  assert.equal(last.watermark, '31');
+  assert.deepEqual(last.messages.map(m => m.sequence), ['1']);
+  assert.equal(last.next, null);
+  await pool.query('UPDATE managed.accounts SET generation=generation+1 WHERE id=$1', [admin.id]);
+  assert.equal((await request(admin, cursor)).status, 404);
+  assert.equal((await post(admin, frame)).status, 404);
+  console.log('PASS commit before signal, retry, conflict, paging, reset and first MLS delivery from restored DB');
+});
