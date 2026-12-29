@@ -3,8 +3,10 @@ import type { Pool } from 'pg';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { requireAccess, type ManagedAccessStore } from './access.js';
 import { ManagedSessions } from './sessions.js';
+import { append, history, readEnvelope } from './messages.js';
 
-const errors = new Map([['AUTH_REQUIRED', 401], ['DENIED', 403], ['NOT_FOUND', 404], ['INVALID', 400]]);
+const errors = new Map([['AUTH_REQUIRED', 401], ['DENIED', 403], ['NOT_FOUND', 404], ['INVALID', 400],
+  ['TOO_LARGE', 413], ['CONFLICT', 409]]);
 const uuid = '[a-f0-9-]{36}';
 const conversation = new RegExp('^/api/v1/conversations/(' + uuid + ')/messages$');
 const attachment = new RegExp('^/api/v1/conversations/(' + uuid + ')/attachments/(' + uuid + ')$');
@@ -37,7 +39,19 @@ export async function listenManaged(pool: Pool, sessions: ManagedSessions) {
         return reply(201, { ticket: sessions.ticket(handle, origin, req.headers['x-sirr-csrf']) });
       }
       const file = attachment.exec(path);
-      const id = file?.[1] ?? conversation.exec(path)?.[1];
+      const [route, cursor] = path.split('?before=');
+      if (path.split('?before=').length > 2) throw new Error('INVALID');
+      const id = file?.[1] ?? conversation.exec(route!)?.[1];
+      if (req.method === 'POST' && id && !file && cursor === undefined) {
+        sessions.checkCsrf(handle, req.headers['x-sirr-csrf']);
+        await requireAccess(store, session, { kind: 'send', conversationId: id });
+        const command = await readEnvelope(req);
+        const verify = () => sessions.principal(handle);
+        const { created, receipt } = await append(pool, session, id, command, verify);
+        verify();
+        if (created) void refresh(id);
+        return reply(created ? 201 : 200, receipt);
+      }
       if (!id || req.method !== 'GET') throw new Error('NOT_FOUND');
       if (file?.[2]) {
         const attachmentId = file[2];
@@ -46,12 +60,9 @@ export async function listenManaged(pool: Pool, sessions: ManagedSessions) {
         return reply(200, { attachmentId });
       }
       await requireAccess(store, session, { kind: 'history', conversationId: id });
-      const { rows } = await pool.query(
-        'SELECT last_sequence FROM managed.accounts WHERE conversation_id=$1 AND managed.can_access($2,$3,$4,$1)',
-        [id, session.accountId, session.generation, session.deviceId]);
+      const page = await history(pool, session, id, cursor);
       sessions.principal(handle);
-      if (!rows[0]) throw new Error('NOT_FOUND');
-      return reply(200, { watermark: rows[0].last_sequence });
+      return reply(200, page);
     } catch (error) {
       const code = error instanceof Error && errors.has(error.message) ? error.message : 'UNAVAILABLE';
       reply(errors.get(code) ?? 503, { code });
