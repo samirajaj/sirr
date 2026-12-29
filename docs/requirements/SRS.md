@@ -241,7 +241,7 @@ The deadline start in SRS-D01 is approved under DEC-16. Review the remaining acc
 
 The 2026-12-01 traceability check matched all 80 PRD requirement IDs and verified their assigned product priorities. The web MVP priorities were accepted under DEC-11. P0 includes direct microphone recording (MED-01), first-login password changes (ADM-02), administrator MFA (ADM-03) and accessible themes (WEB-07). P1 includes read states and replies (MSG-08), export and deletion controls (MSG-10 and ADM-10), and PWA installation (WEB-08). [TASK-003](https://github.com/samirajaj/sirr/issues/12)
 
-The owner decision under DEC-07 sets the public email verification default. The derived requirements below have open decisions or verification work.
+The owner decision under DEC-07 sets the public email verification default. The table below preserves the original review questions. See the [architecture decision index](../architecture/SAD.md) for the subsequent designs and [quality targets](QUALITY_TARGETS.md) for outstanding qualification work.
 
 | Proposal | Review finding | Follow-up |
 |---|---|---|
@@ -260,7 +260,7 @@ Before implementation of affected components, settle protocol and authenticated 
 
 Release requires evidence for all P0 rows and NFRs, a clean Compose deployment, restart and clean-environment restore, authorized history decryption, cross-user rejection, temporary non-persistence inspection, three-person encrypted room flows, direct voice/media flows in both locales and bounded abuse tests. The PRD also requires a documented distributed configuration; support and free-hosting claims must match actual results. A failed feasibility target triggers explicit scope/deployment review rather than a silent requirement change.
 
-Security review scope, reviewers and remediation criteria must be recorded before advertising released E2EE. Whether to require an independent external review is a separate proposed assurance decision, not an approved paid dependency. No part of the current repository implements or validates these capabilities.
+Security review scope, reviewers and remediation criteria must be recorded before advertising released E2EE. Whether to require an independent external review is a separate proposed assurance decision. The [review plan](../architecture/ENCRYPTION.md) records the evidence required beyond the local experiments.
 
 ## 10 Change control and traceability
 

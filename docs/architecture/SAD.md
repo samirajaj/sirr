@@ -17,7 +17,7 @@ The recorded stack direction is TypeScript, Next.js App Router, custom NestJS, P
 
 ## 2 Proposed system boundaries
 
-Use a modular backend codebase with separate managed and temporary runtime entry points as the preferred production candidate. This keeps development shared while giving the temporary process no database credentials, database network path or media volume. DEC-06 remains open because this costs an extra process and deployment configuration.
+Use separate managed and temporary runtime entry points. The [reference isolation trial](adr/003-temporary-isolation.md) measured process cost and denied database and media access. Repeat the checks with the deployed application and ingress before relying on this boundary.
 
 ```mermaid
 flowchart TB
@@ -157,22 +157,23 @@ Allow minimal aggregate health/resource measures and approved managed security a
 
 Readiness for the managed runtime depends on required DB/storage/configuration. Temporary readiness depends on valid limits and enabled verification dependencies, not PostgreSQL. Service restart ends temporary rooms and preserves managed ciphertext. Define graceful shutdown so stopped/expired rooms cannot keep forwarding and persistent writes are not acknowledged before commit.
 
-## 8 Architecture alternatives and ADR candidates
+## 8 Architecture decision index
 
-The following are proposals to turn into ADRs after review; none is marked accepted.
+The [decision register](../planning/DECISIONS.md) records status. The following issued records supersede the initial candidate numbering.
 
-| Candidate ADR | Decision reference | Alternatives and trade-off |
+| Record | Decision reference | Review boundary |
 |---|---|---|
-| ADR-001 Temporary isolation | DEC-06/14 | Shared runtime saves resources; separate bootstrap/runtime narrows DB/storage access and accidental persistence. Prefer separate production runtime if measured cost fits. |
-| ADR-002 Temporary transport | DEC-01/03 | Encrypted WebSocket relay simplifies group fanout/deadlines but sees metadata; WebRTC introduces signaling/connectivity/TURN complexity. Neither transport replaces E2EE. |
-| ADR-003 Protocol and recovery | DEC-01/02 | Evaluate established compatible protocols against authentication, group lifecycle, history and recovery. No protocol chosen. |
-| ADR-004 Session and bootstrap model | DEC-12 | Evaluate same-origin cookies and split-origin alternatives, CSRF, refresh rotation, MFA recovery and bootstrap. No browser token store chosen. |
-| ADR-005 Persistence and storage | DEC-08/15 | TypeORM/pg versus other controlled SQL approaches; canonical message commands, quota reservation and encrypted file retrieval. No schema/stream cipher selected. |
-| ADR-006 Portable web deployment | DEC-03/12 | Next.js runtime versus validated static output; runtime public config, origin routing and image portability. No hosting vendor selected. |
+| [001 Messaging protocol](adr/001-messaging-protocol.md) | DEC-01 | Candidate MLS trial, alternate libraries and independent interoperability criteria. |
+| [002 Device trust](adr/002-device-trust.md) | DEC-02 | Trusted-device approval, account recovery and loss of history. |
+| [003 Temporary isolation](adr/003-temporary-isolation.md) | DEC-06/14 | Separate entry points, network restrictions and residual persistence risks. |
+| [004 Browser sessions](adr/004-browser-sessions.md) | DEC-12 | Credential transport, origins, revocation and administrator recovery. |
+| [005 Retention](adr/005-retention.md) | DEC-07/09 | SMTP failure, verification limits, audit, backup and cleanup windows. |
+| [006 Commands and storage](adr/006-command-contracts.md) | DEC-15/16 | HTTP and socket contract, deadline races, durable commit and orphan repair. |
+| [007 Runtime configuration](adr/007-runtime-configuration.md) | DEC-03/12 | Standalone web artifact, public endpoints and split deployment tests. |
 
 ## 9 Architecture validation and remaining documents
 
-Before building features, validate the proposed process/import/network boundaries, exact deployment resource budget, protocol compatibility, recording formats, encrypted playback and auth origins. Validation work must be separately authorized after this planning phase. No proof of feasibility exists yet.
+See the [local hosting trial](../experiments/LOCAL_HOSTING.md), [browser trial](../experiments/BROWSER_MEDIA.md), [security review plan](ENCRYPTION.md) and [quality targets](../requirements/QUALITY_TARGETS.md). Release evidence must cover the actual application, supported devices, authenticated clients and chosen hosting environment.
 
 The [messaging threat model](THREAT_MODEL.md) records trust boundaries, candidate controls and validation evidence for both messaging modes. Use it when reviewing the protocol and key lifecycle, architecture decisions, API and WebSocket contracts, data model, deployment and test plans. Cite the applicable SRS and PRD requirements in each specification.
 
