@@ -1,4 +1,5 @@
-import { createServer, type IncomingMessage } from 'node:http';
+import { createServer, type IncomingMessage, type RequestListener } from 'node:http';
+import { createServer as createSecureServer } from 'node:https';
 import { RoomError, TemporaryRooms } from './rooms.js';
 
 const statuses = { INVALID: 400, DENIED: 403, ENDED: 410, LIMITED: 429, UNAVAILABLE: 503 };
@@ -9,7 +10,7 @@ async function body<K extends string>(req: IncomingMessage, fields: K[]): Promis
   if (req.headers['content-type'] !== 'application/json' || req.headers['content-encoding']) throw new RoomError('INVALID');
   let text = '';
   req.setEncoding('utf8');
-  for await (const chunk of req) {
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
     text += chunk;
     if (text.length > 2048) throw new RoomError('INVALID');
   }
@@ -30,9 +31,13 @@ async function body<K extends string>(req: IncomingMessage, fields: K[]): Promis
 
 // Isolated listener for the loopback profile. No public bind, proxy trust,
 // client-supplied source, generic request logger or managed service imports.
-export async function listenForCreation(rooms: TemporaryRooms, sweepRelay: () => void = () => {}) {
+export async function listenForCreation(rooms: TemporaryRooms, sweepRelay: () => void = () => {},
+  tls?: { cert: string; key: string }) {
   let origin = '';
-  const server = createServer({ requestTimeout: 10_000, headersTimeout: 5_000 }, async (req, res) => {
+  const scheme = tls ? 'https://' : 'http://';
+  let reset = 0;
+  let attempts = 0;
+  const listener: RequestListener = async (req, res) => {
     const reply = (status: number, data?: unknown) => {
       res.writeHead(status, { 'Cache-Control': 'no-store', 'Content-Type': 'application/json',
         'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' });
@@ -40,7 +45,10 @@ export async function listenForCreation(rooms: TemporaryRooms, sweepRelay: () =>
     };
     try {
       const source = req.socket.remoteAddress;
-      if (!source || req.headers.origin !== origin || 'http://' + req.headers.host !== origin) throw new RoomError('DENIED');
+      if (!source || req.headers.origin !== origin || scheme + req.headers.host !== origin) throw new RoomError('DENIED');
+      const now = performance.now();
+      if (now >= reset) { reset = now + 1000; attempts = 0; }
+      if (++attempts > 32) throw new RoomError('LIMITED');
       if (req.method !== 'POST') throw new RoomError('INVALID');
       switch (req.url) {
         case '/api/v1/verification/challenges': {
@@ -68,7 +76,9 @@ export async function listenForCreation(rooms: TemporaryRooms, sweepRelay: () =>
       const code = error instanceof RoomError ? error.code : 'UNAVAILABLE';
       reply(statuses[code], { code });
     }
-  });
+  };
+  const limits = { requestTimeout: 10_000, headersTimeout: 5_000 };
+  const server = tls ? createSecureServer({ ...tls, ...limits }, listener) : createServer(limits, listener);
   server.maxConnections = 64;
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
@@ -76,7 +86,7 @@ export async function listenForCreation(rooms: TemporaryRooms, sweepRelay: () =>
   });
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('Loopback listener unavailable');
-  origin = 'http://127.0.0.1:' + address.port;
+  origin = scheme + '127.0.0.1:' + address.port;
   const timer = setInterval(() => { rooms.sweep(); sweepRelay(); }, 30_000).unref();
   server.once('close', () => clearInterval(timer));
   return { origin, server };
