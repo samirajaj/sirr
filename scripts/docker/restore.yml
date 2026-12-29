@@ -1,0 +1,28 @@
+x-db: &db
+  image: postgres:17-alpine
+  cpus: 0.5
+  mem_limit: 384m
+  networks: [offline]
+  environment:
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Test password required}
+  healthcheck:
+    test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+    interval: 2s
+    timeout: 2s
+    retries: 30
+
+services:
+  source:
+    <<: *db
+    volumes: ["source_media:/private", "snapshot:/snapshot"]
+  target:
+    <<: *db
+    volumes: ["target_media:/private", "snapshot:/snapshot:ro"]
+
+networks:
+  offline:
+    internal: true
+volumes:
+  source_media:
+  target_media:
+  snapshot:
