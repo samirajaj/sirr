@@ -6,7 +6,7 @@ Sirr has no supported application release yet. Encryption, authentication, non-p
 
 ## Reporting
 
-To report a vulnerability privately, open the repository's [security advisories page](https://github.com/samirajaj/sirr/security/advisories) and choose **Report a vulnerability**. Include the affected revision, the impact and enough evidence for the maintainers to investigate. Use synthetic data or redact private content and credentials in examples.
+Sign in to GitHub and [report a vulnerability privately](https://github.com/samirajaj/sirr/security/advisories/new). If the direct form is unavailable, check the [security advisories page](https://github.com/samirajaj/sirr/security/advisories) for **Report a vulnerability**. Keep evidence out of public issues and pull requests. Include the affected revision, the impact and enough evidence for the maintainers to investigate. Use synthetic data or redact private content and credentials in examples.
 
 ## Contributor responsibilities
 

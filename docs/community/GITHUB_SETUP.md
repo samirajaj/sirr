@@ -52,6 +52,16 @@ If interrupted during board visibility/status initialization, reconcile those pr
 
 ## Project maintenance
 
+### Verified on 2026-12-29
+
+The [active main ruleset](https://github.com/samirajaj/sirr/rules/28057803) blocks deletion and force pushes, requires a PR and resolved review threads, and requires the GitHub Actions `repository-checks` result on an up-to-date branch. The solo-maintainer approval count is zero. GitHub returned no CODEOWNERS errors for the default owner. The four issue forms use configured labels and redirect security concerns to the security policy. Recheck effective rules after changing the default branch or job names.
+
+The public project now has [Delivery](https://github.com/users/samirajaj/projects/1/views/2) grouped by status, [Backlog](https://github.com/users/samirajaj/projects/1/views/3), [Milestones](https://github.com/users/samirajaj/projects/1/views/4) and [Security and decisions](https://github.com/users/samirajaj/projects/1/views/5). The original table remains available. The built-in sub-issue auto-add workflow was enabled. Auto-close, item-added, item-closed, linked-PR and merged-PR workflows were disabled. Update Status after checking acceptance evidence, especially for epics and partial deliveries.
+
+Private vulnerability reporting returned enabled. The owner account received HTTP 403 when checking the reporter endpoint. No report was filed. The independent reporter route and maintainer notification still need a coordinated test under [#23](https://github.com/samirajaj/sirr/issues/23). With an authorized non-maintainer, verify that the private form opens, a clearly marked synthetic report reaches the maintainer privately, and the reporter can see the response. Close the test privately without a public issue or published advisory.
+
+### Maintenance checklist
+
 1. Open the Project URL to confirm the linked repository, milestones and fields. Verify that public items contain publication-safe information.
 2. Add Board, Backlog, Milestone and Security/Decisions views described in the [workflow](WORKFLOW.md). Use native milestone metadata instead of a duplicate manually synchronized field.
 3. Optionally enable built-in workflows for new items or closed issues after deciding how they affect epics and security gates. These automations and UI views are not created by the script.
