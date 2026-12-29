@@ -63,6 +63,26 @@ test('deadline is checked after inspecting queues and before the handoff', async
   assert.ok(receiver.closed && sender.closed);
 });
 
+test('revocation during queue inspection blocks delivery to a stale participant', async () => {
+  for (const revokeSender of [true, false]) {
+    const { relay, room, approved, enter } = await setup();
+    const sender = enter();
+    const receiver = enter({
+      ...peer(),
+      queuedFrames() { approved.delete(revokeSender ? sender : this); return 0; },
+    });
+    const valid = enter();
+    const deliver = () => relay.forward(room.id, sender, new Uint8Array(1));
+    if (revokeSender) assert.throws(deliver, /DENIED/);
+    else {
+      deliver();
+      assert.ok(receiver.closed);
+    }
+    assert.equal(receiver.count, 0);
+    assert.equal(valid.count, revokeSender ? 0 : 1);
+  }
+});
+
 test('operation-time expiry and explicit termination close peers without a timer', async () => {
   for (const terminate of [true, false]) {
     const { relay, rooms, room, enter, advance } = await setup();
