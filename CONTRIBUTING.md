@@ -20,6 +20,8 @@ Technical documentation, identifiers, code comments, commits and pull requests u
 
 ## Review and merge
 
+Dependabot groups eligible security fixes for the pnpm workspace and GitHub Actions separately. Keep alerts and automatic security updates enabled. Review unresolved alerts directly, including advisories without a compatible fix. Review routine upgrades and pinned container images manually each quarter and before major releases. Verify action commit pins and run the relevant tests before merging.
+
 Use Conventional Commits for commits and PR titles, such as `docs(security): specify lost-device recovery behavior`. Prefer squash merging focused PRs; no permanent `develop` branch is required. The maintainer retains merge authority. Rulesets and CI gates must be enabled and verified separately before claiming they enforce this policy.
 
 Do not report proposed or untested cryptography as secure. Do not include unrelated formatting, lockfile churn or secret-bearing examples. No CLA, DCO/sign-off requirement or automatic commit-signing requirement is introduced by this contribution guide.
