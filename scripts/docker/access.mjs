@@ -11,8 +11,13 @@ const event = (socket, type) => once(socket, type, { signal: AbortSignal.timeout
 
 await withConversations(async ({ pool, admin, member, other, request, origin, notify }) => {
   const room = member.room;
-  const { rows: [object] } = await pool.query(
-    'INSERT INTO managed.attachments(conversation_id,finalized) VALUES ($1,true) RETURNING id', [room]);
+  const headers = { 'Content-Type': 'application/octet-stream', 'Idempotency-Key': randomUUID() };
+  const uploaded = await request(member, 'conversations/' + room + '/uploads',
+    { method: 'POST', headers: { ...headers, 'X-Sirr-Bytes': '1' }, body: Buffer.alloc(1) });
+  const object = { id: (await uploaded.json()).attachmentId };
+  const committed = await request(member, 'conversations/' + room + '/messages',
+    { method: 'POST', headers: { ...headers, 'X-Sirr-Upload': object.id }, body: Buffer.alloc(1) });
+  assert.equal(committed.status, 201);
   const messages = id => 'conversations/' + id + '/messages';
   const file = (id, key) => 'conversations/' + id + '/attachments/' + key;
   for (const actor of [admin, member]) {
