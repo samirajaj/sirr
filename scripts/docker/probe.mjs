@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 // Only tear down containers and volumes belonging to this invocation.
-export function withProject(file, overrides, check) {
+export async function withProject(file, overrides, check) {
   const project = 'sirr-probe-' + randomBytes(10).toString('hex');
   const env = { ...process.env, ...overrides, POSTGRES_PASSWORD: randomBytes(32).toString('hex') };
   const docker = (...args) => execFileSync('docker', args, {
@@ -13,7 +13,7 @@ export function withProject(file, overrides, check) {
     '--env-file', fileURLToPath(new URL('../../.env.example', import.meta.url)),
     '-f', fileURLToPath(file), ...args);
   try {
-    check(compose, docker);
+    await check(compose, docker);
   } finally {
     compose('down', '--volumes', '--timeout', '5');
   }

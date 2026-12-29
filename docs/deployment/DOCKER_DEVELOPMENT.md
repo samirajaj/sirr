@@ -1,6 +1,14 @@
 # Local Docker Development Dependencies
 
-`compose.dev.yml` starts PostgreSQL and Mailpit for development. There are no Sirr web/backend services, migrations or production deployment yet. This infrastructure setup does not implement messaging, encryption, authentication or DEP-02 in full.
+`compose.dev.yml` starts PostgreSQL and Mailpit for development. Run the foundation web and API preview separately. The development profile covers dependencies only.
+
+## Disposable smoke check
+
+Run `node scripts/docker/development.mjs --config-only` from the repository root to check credential rejection and the three loopback bindings without launching containers. Omit the flag to start an isolated project on random loopback ports. It generates a password, writes a synthetic UUID, replaces the database container, reads the row back and submits an SMTP message to Mailpit. It removes only its randomly named project and volumes in a finally block. Do not use production data.
+
+On 2026-12-29 the full check passed with Docker Engine 29.9.3, Compose 5.7.1, PostgreSQL 17.12 and Mailpit 1.34.0. The empty credential failed validation, all bindings were local, the database became healthy again with the original row and the Mailpit API returned the synthetic subject. PostgreSQL is capped at 512 MiB and one CPU, Mailpit at 128 MiB and half a CPU. These are development limits.
+
+Container replacement tests volume persistence. Clean-host recovery, application deployment, proxy configuration and private secret management remain tracked in [#6](https://github.com/samirajaj/sirr/issues/6).
 
 ## Prerequisites and startup
 
