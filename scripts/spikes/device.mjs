@@ -58,17 +58,24 @@ export async function join({ room, roster, welcome }) {
   validate(room);
 }
 
-async function seal(data) {
+export function discard() {
+  context = pair = state = pins = null;
+}
+
+export async function seal(data) {
+  const current = state;
   const sent = await mls.createApplicationMessage({ context, state, message: data });
+  if (current !== state) throw new Error('Session changed');
   state = sent.newState;
   return mls.encode(mls.mlsMessageEncoder, sent.message);
 }
 
-async function open(frame) {
+export async function open(frame) {
+  const current = state;
   const message = mls.decode(mls.mlsMessageDecoder, frame);
   if (message?.wireformat !== mls.wireformats.mls_private_message) throw new Error('Invalid frame');
   const result = await mls.processMessage({ context, state, message });
-  if (!result.message) throw new Error('Expected private application data');
+  if (!result.message || current !== state) throw new Error('Expected current private application data');
   state = result.newState;
   return result.message;
 }
