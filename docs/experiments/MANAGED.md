@@ -24,7 +24,7 @@ Run `node scripts/docker/history.mjs` for [#8](https://github.com/samirajaj/sirr
 
 Four concurrent submissions of one MLS message returned one creation and three identical retries. A different envelope for that command conflicted. Empty, oversized, foreign and missing-CSRF writes failed. The outbox retained one record. A second page excluded a later write, rejected a different viewer and failed after revocation. The paging rows after the initial message are synthetic opaque bytes.
 
-An isolated dump restored to a fresh database on the same PostgreSQL instance. A clean listener rejected the old cookie. After advancing generations, a newly issued administrator session retrieved the original frame. The original recipient processed it for the first time using its in-memory MLS state. This checks deferred delivery across server restore. Reading previously consumed messages, archive authorization, last-device loss, recovery records and reliable multi-worker outbox dispatch remain open under [device trust](../architecture/adr/002-device-trust.md).
+An isolated dump restored to a fresh database on the same PostgreSQL instance. A clean listener rejected the old cookie. After advancing generations, a newly issued administrator session retrieved the original frame. The original recipient processed it for the first time using its in-memory MLS state. This checks deferred delivery across server restore. See the separate trials below for previously consumed messages and device loss. Production archive authorization, recovery records and reliable multi-worker outbox dispatch remain open under [device trust](../architecture/adr/002-device-trust.md).
 
 ## Staged private objects
 
@@ -47,3 +47,17 @@ The synthetic trial reads one message on the original device and transfers that 
 The test rejects a different user, the conversation partner, self-approval, an altered scope, replay and an expired request. Exactly one of two simultaneous last-device loss operations succeeds. It revokes the old devices and outstanding approvals. A replacement device cannot fetch the old message or its attachment. It can decrypt the new message from a new group. The other participant retains access to both sequences.
 
 This experiment transfers one selected item from memory. It does not implement trusted long-term archive storage or prove that a password-reset client has completed enrollment or peer verification. Reconcile current revocations before using any backup. An actual device ceremony, archive review and stale-state recovery remain required.
+
+## Reopening a previously read message
+
+After the managed build and [isolated test install](BROWSER_MEDIA.md), run `node scripts/spikes/archive.mjs` once per channel with `SIRR_TEST_BROWSER` set to `chrome` and `msedge`. Use a disposable database and synthetic accounts. The driver opens one MLS message, verifies duplicate rejection and drops the group reference. A synthetic page stores the opened item in IndexedDB. Each entry uses a fresh non-extractable [Web Crypto](https://www.w3.org/TR/webcrypto/) key and a random 12-byte IV. The [AES-GCM parameters](https://developer.mozilla.org/en-US/docs/Web/API/AesGcmParams) bind the account, device, conversation, sequence and original envelope as additional authenticated data.
+
+On Windows with Node 26 and PostgreSQL 17, Chrome 158 and Edge 159 passed. After tab closure, database restore, generation advancement and session replacement, a new page in the same context recovered the original item. Another browser context had no entry. A changed account, modified envelope and damaged local ciphertext failed. The new listener rejected the old cookie and a foreign account. The reset revoked subsequent server access.
+
+This trial keeps the key and ciphertext in the same browser store. Same-origin code can use that key. Reset cannot erase a recipient's local copy. The test retains a browser context throughout. Full browser restart, device loss, operating system compromise, trusted enrollment and archive review need separate evidence.
+
+## Restore authorization checks
+
+Run `pnpm --filter @sirr/server test` for the [recovery checks](../../apps/server/src/managed/recovery.ts). While the restored service is offline, compare every effective history grant with a current record held outside the backup. Use a separately verified revision and freeze changes during comparison and invalidation. A missing device, changed principal, changed generation, earlier history boundary, duplicate grant or stale record blocks opening. A narrower snapshot can pass. Session creation waits for the supplied invalidation operation to complete and starts with an empty store.
+
+These are unit tests with supplied records and an invalidation callback. The browser trial above advances generations directly. A deployment still needs an authoritative recovery record, a complete read of effective grants, transactional invalidation, retirement and purge reconciliation, and a restore rehearsal with concurrent revocation before serving traffic.
