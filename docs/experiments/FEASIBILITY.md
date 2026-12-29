@@ -35,8 +35,22 @@ Each engine records a two-second synthetic Web Audio stream in each advertised f
 
 Two consecutive runs produced the same matrix. Chrome did not advertise Ogg recording, Firefox did not advertise MP4/AAC and this WebKit build advertised none of the three recording formats. A timeout does not establish the cause of failure. Keep the source and receiving engine in every compatibility result.
 
+## Short loopback pressure trial
+
+Build the [managed listener](MANAGED.md), then run `node scripts/spikes/pressure.mjs` on Windows with Node 26 and Docker Desktop. The second authorized local round used the same resource and time ceilings. For each run the driver opens six rooms with eight WSS connections each, confirms one additional connection per room is refused, then sends ten 1 KiB frames per room. Measure send to receipt for each of the seven recipients. Separately provision 100 synthetic users in a fresh PostgreSQL 17 container and submit one 1 KiB binary command per user in batches of ten. Time through receipt validation and count the committed rows and corresponding outbox entries.
+
+| Run | WSS deliveries | p50 / p95 / p99 ms | Commits | p50 / p95 / p99 ms | Process lifetime peak KiB |
+|---|---:|---|---:|---|---:|
+| 1 | 420 | 18.90 / 27.46 / 28.57 | 100 | 57.33 / 187.77 / 235.04 | 80,836 |
+| 2 | 420 | 11.42 / 26.60 / 28.82 | 100 | 69.17 / 116.55 / 137.68 | 84,260 |
+| 3 | 420 | 12.46 / 22.46 / 23.09 | 100 | 58.33 / 123.40 / 153.98 | 84,260 |
+
+All 1,260 expected deliveries and 300 receipts matched. The peak is cumulative for a single process containing the driver and listeners. It excludes Docker and PostgreSQL. This short trial uses random payloads, local links and separately timed phases. The [browser group trial](ROOMS.md) covers MLS traffic separately. The [qualification workload](../requirements/QUALITY_TARGETS.md) requires a separate driver, delayed links, sustained concurrent activity, slow peers and three 40-minute runs. That exceeds a one-hour trial. The local listener's 64 connection ceiling also precludes a 400-socket test.
+
 ## Release disposition
 
-Keep messaging disabled on the public preview. Prefer Ogg/Opus when both capture and preview support it, then WebM/Opus and finally MP4/AAC. This is a local selection order. Production still needs verified recipient capability negotiation and a failure path when no shared format exists. A fixed server-side conversion service would require a different trust model.
+Support the bilingual local preview. Keep messaging restricted to isolated integration tests. For repeatable local checks use six rooms of eight, ten concurrent managed writes and a maximum 16 KiB text envelope. These are exercise parameters. No production capacity is inferred. The [managed voice trial](MANAGED.md) uses the receiver's advertised formats. Prefer Ogg/Opus when both sides support it, then WebM/Opus and finally MP4/AAC. Refuse capture without a shared format. Production still needs authenticated capability negotiation.
+
+The Windows renderer pressure case exceeded the 32 MiB target in both Chromium channels. Restrict the next constrained-device trial to a 1 MB input. Keep the 5 MB stored-byte ceiling separate from the client memory budget. The [measurements](BROWSER_MEDIA.md) cover the whole synthetic round trip, including deliberate error cases.
 
 The [ten-minute Chrome recording](BROWSER_MEDIA.md) passed both seeks with a synthetic input. Before qualifying the matrix in [#26](https://github.com/samirajaj/sirr/issues/26), reproduce on actual iOS, Android and macOS hardware, measure low-memory behavior, resolve seek failures and rerun using authenticated clients. Follow the [quality targets](../requirements/QUALITY_TARGETS.md) for full load and the [protocol review checklist](../architecture/ENCRYPTION.md) before any release claim.
