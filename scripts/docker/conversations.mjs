@@ -3,12 +3,13 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { ManagedSessions } from '../../apps/server/dist/managed/sessions.js';
 import { listenManaged } from '../../apps/server/dist/managed/gateway.js';
+import { PrivateObjects } from '../../apps/server/dist/managed/objects.js';
 import { withProject } from './probe.mjs';
 
 const { Pool } = createRequire(new URL('../../apps/server/package.json', import.meta.url))('pg');
 const migrations = new URL('../../apps/server/migrations/', import.meta.url);
 
-export async function withConversations(check) {
+export async function withConversations(check, limits = []) {
   await withProject(new URL('../../compose.dev.yml', import.meta.url), {
     POSTGRES_PORT: '0', POSTGRES_USER: 'sirr_dev', POSTGRES_DB: 'sirr_dev',
   }, async (compose, docker, password) => {
@@ -38,7 +39,8 @@ export async function withConversations(check) {
       const admin = await provision('admin');
       const member = await provision('member', admin);
       const other = await provision('other', admin);
-      listener = await listenManaged(pool, sessions);
+      const objects = new PrivateObjects(pool, ...limits);
+      listener = await listenManaged(pool, sessions, objects);
       const { origin } = listener;
       async function request(actor, path, init = {}) {
         return fetch(origin + '/api/v1/' + path, {
@@ -46,7 +48,7 @@ export async function withConversations(check) {
           signal: AbortSignal.timeout(8000),
         });
       }
-      await check({ pool, admin, member, other, request, sessions, ...listener, compose, docker, connect });
+      await check({ pool, admin, member, other, request, sessions, ...listener, compose, docker, connect, objects });
     } finally {
       await listener?.close();
       await pool.end();
