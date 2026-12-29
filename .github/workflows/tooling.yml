@@ -23,11 +23,21 @@ jobs:
           package-manager-cache: false
       - name: Check public documentation and ignore boundaries
         run: node scripts/check-repository.mjs
-      - name: Test GitHub setup without network or credentials
-        run: node --test scripts/github/bootstrap.test.mjs
       - name: Preview project manifest without remote writes
         run: node scripts/github/bootstrap.mjs --dry-run
       - name: Validate development Compose without starting services
         env:
           POSTGRES_PASSWORD: ci-validation-only-not-a-real-secret
         run: docker compose --env-file .env.example -f compose.dev.yml config --quiet
+      - name: Install the pinned workspace
+        run: |
+          npm install --global --no-audit --no-fund pnpm@12.16.1
+          pnpm install --frozen-lockfile
+      - name: Check workspace types
+        run: pnpm typecheck
+      - name: Run GitHub setup and application tests
+        run: pnpm test
+      - name: Build web, API and shared packages
+        run: pnpm build
+      - name: Check runtime origins on the built application
+        run: node scripts/check-runtime.mjs
