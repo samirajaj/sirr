@@ -41,3 +41,5 @@ jobs:
         run: pnpm build
       - name: Check runtime origins on the built application
         run: node scripts/check-runtime.mjs
+      - name: Smoke test the compiled web and API services
+        run: node scripts/start-preview.mjs --check
