@@ -17,6 +17,8 @@ Arabic and English begin in foundation work, not translation after feature compl
 
 ## 2 Current documentation checkpoint
 
+The original 28 issues [#2](https://github.com/samirajaj/sirr/issues/2) through [#29](https://github.com/samirajaj/sirr/issues/29) were created and added to the [public development project](https://github.com/users/samirajaj/projects/1). The [backlog index](BACKLOG.md) describes the initial import. Later tasks such as [#35](https://github.com/samirajaj/sirr/issues/35) are tracked directly on GitHub. See the [verified repository controls](../community/GITHUB_SETUP.md) for the difference between imported metadata, enabled settings and outstanding checks.
+
 | Artifact | Current state | Next action |
 |---|---|---|
 | PRD | Existing product baseline preserved; PRD 0.1.0 draft | Review discrepancies and later reconcile approved changes explicitly. |
@@ -24,7 +26,7 @@ Arabic and English begin in foundation work, not translation after feature compl
 | SRS | Initial draft with all PRD IDs and acceptance criteria | Review behavior, priorities and proposed refinements. |
 | SAD | Initial proposal | Review runtime boundaries; decide which ADR candidates to evaluate. |
 | Roadmap | Initial proposal | Review milestone entry and exit criteria. |
-| Detailed security/contracts/operations docs | Not yet written | Produce in dependency order below; do not treat them as completed by the SAD. |
+| Security, contracts and operations | [Decision index](../architecture/SAD.md), [review plan](../architecture/ENCRYPTION.md), [quality targets](../requirements/QUALITY_TARGETS.md) | Verify designs against the actual implementation and supported environments. |
 
 Owner decisions recorded on 2026-11-25: use the existing AGPL v3 text; require email verification by default in public deployments with explicit operator disablement. License/name review DEC-05 and verification DEC-07 are partially resolved; naming, SMTP and metadata lifetime remain open.
 
@@ -131,7 +133,7 @@ The [community workflow](../community/WORKFLOW.md) defines issue and review prac
 
 ## 6 Immediate next review
 
-Review the SRS first, especially DEC-11 scope and the proposed derived requirements. Then prioritize the threat model and key lifecycle questions: which devices can recover old messages, who holds recovery material, and what users see after unrecoverable loss. Resolve isolation and auth/origin choices alongside those answers. Numeric limits and hosting choices follow measured feasibility, not assumptions.
+Use the [decision register](DECISIONS.md) to distinguish the approved scope and recovery choices from the implementation proposals. Review measured [hosting](../experiments/LOCAL_HOSTING.md) and [browser](../experiments/BROWSER_MEDIA.md) limits before enabling a messaging profile. Track independent private reporting verification in [#23](https://github.com/samirajaj/sirr/issues/23).
 
 | Version | Change |
 |---|---|
