@@ -33,6 +33,14 @@ Run `node scripts/spikes/voice-ui.mjs` after installing the same test dependenci
 
 Both browsers rejected denied capture with NotAllowedError, completed a grant and recording, and reported no Ogg/Opus recording support. Each successful sample passed exact plaintext comparison, play, pause and seek. Negative checks rejected a different group, corrupted and truncated frames, a duplicate and an artificially reduced 100-byte input budget. That last check tests refusal before decoding. It measures neither peak memory nor physical low-memory behavior.
 
+## Ten-minute recording check
+
+After installing the isolated browser dependencies above, run `node scripts/spikes/voice-duration.mjs`. Allow eleven minutes. This Chrome-only follow-up records a synthetic WebM/Opus stream for 600 seconds with a 32,000 bit/s target and one-second chunks. The browser requests a 128 MiB V8 old-space limit. The trial compares original and received bytes using the same two-member MLS fixture, plays and pauses the recording, then seeks to 150 and 540 seconds with a 250 ms tolerance.
+
+The script samples the Chrome JavaScript heap every 100 ms and around message processing. It can miss short peaks and excludes native codec, browser process and other non-heap allocations. The result cannot establish the 32 MiB additional working-set target or physical mobile behavior.
+
+On 2026-12-29, Chrome 158.0.8127.108 completed the 600,021 ms run. The encoded clip was 2,464,466 bytes and the experimental MLS frame was 2,464,624 bytes. Both seeks succeeded. Sampled JS heap rose from 7,486,016 to a maximum of 25,995,481 bytes, a difference of 18,509,465 bytes. Keep the 5 MB trial ceiling and measure native working set and device constraints separately.
+
 ## Decision
 
 Keep WebM/Opus and MP4/AAC as candidates. Authenticate the complete bounded voice object before creating a playback URL. Do not generalize to larger media or use the command channel for these samples. Several frames already exceed [v1 command limits](../architecture/adr/006-command-contracts.md). Measure the final format including padding against the stored-byte cap.
