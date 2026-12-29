@@ -9,7 +9,7 @@ import { withProject } from './probe.mjs';
 const { Pool } = createRequire(new URL('../../apps/server/package.json', import.meta.url))('pg');
 const migrations = new URL('../../apps/server/migrations/', import.meta.url);
 
-export async function withConversations(check, limits = []) {
+export async function withConversations(check, limits = [], tls) {
   await withProject(new URL('../../compose.dev.yml', import.meta.url), {
     POSTGRES_PORT: '0', POSTGRES_USER: 'sirr_dev', POSTGRES_DB: 'sirr_dev',
   }, async (compose, docker, password) => {
@@ -40,7 +40,7 @@ export async function withConversations(check, limits = []) {
       const member = await provision('member', admin);
       const other = await provision('other', admin);
       const objects = new PrivateObjects(pool, ...limits);
-      listener = await listenManaged(pool, sessions, objects);
+      listener = await listenManaged(pool, sessions, objects, tls);
       const { origin } = listener;
       async function request(actor, path, init = {}) {
         return fetch(origin + '/api/v1/' + path, {

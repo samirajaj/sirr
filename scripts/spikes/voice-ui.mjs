@@ -17,7 +17,8 @@ const bundle = await require('esbuild').build({
       const root = createRoot(document.getElementById('root'));
       window.calls = 0;
       window.mount = (locale, maxPlaintextBytes = 4900000) => root.render(
-        <VoiceComposer key={locale + maxPlaintextBytes} locale={locale} maxPlaintextBytes={maxPlaintextBytes}
+        <VoiceComposer scope={locale + maxPlaintextBytes} locale={locale} maxPlaintextBytes={maxPlaintextBytes}
+          receiverFormats={['audio/webm;codecs=opus','audio/mp4;codecs=mp4a.40.2']}
           sendEncrypted={async blob => {
             if (!blob.size) throw new Error('empty');
             window.calls++;
