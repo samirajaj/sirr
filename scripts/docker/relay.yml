@@ -1,0 +1,18 @@
+services:
+  temporary:
+    image: node:24-bookworm-slim
+    user: node
+    command: ["node", "-e", "setInterval(() => {}, 60000)"]
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 160m
+    memswap_limit: 160m
+    cpus: 0.5
+    pids_limit: 32
+    logging:
+      driver: none
+    volumes:
+      - ../../apps/server/dist/temporary:/temporary:ro
+      - ./relay-worker.mjs:/relay-worker.mjs:ro
