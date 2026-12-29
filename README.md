@@ -30,6 +30,8 @@ pnpm dev
 
 Open `http://127.0.0.1:3000/en` for English or `http://127.0.0.1:3000/ar` for Arabic. The API liveness endpoint is at `http://127.0.0.1:3001/api/v1/health`. Run `pnpm typecheck` and `pnpm test` to verify local changes.
 
+Set `SIRR_PUBLIC_API_URL` on the running web service to select an HTTPS API origin without rebuilding. Plain HTTP is limited to loopback for development. See [runtime configuration](docs/architecture/adr/007-runtime-configuration.md) for origin routing and the public configuration boundary.
+
 ## Local development dependencies
 
 The [Docker development guide](docs/deployment/DOCKER_DEVELOPMENT.md) explains how to start PostgreSQL and Mailpit for local development.

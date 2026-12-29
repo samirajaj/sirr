@@ -14,7 +14,7 @@ Sirr is an open-source, self-hostable project that owns its backend, authenticat
 |---|---|---|
 | DEC-01 | Encryption protocol and authenticated group membership | Proposed MLS browser and interoperability trial. Identity binding, archive design and reviewed test evidence still gate adoption. [Details](../architecture/adr/001-messaging-protocol.md) |
 | DEC-02 | Device enrollment, history and key recovery | Accepted recovery boundary. Future access survives account recovery. Earlier history requires an existing trusted device of the same participant, including the administrator. Archive transfer implementation awaits review. [Details](../architecture/adr/002-device-trust.md) |
-| DEC-03 | Hosting and deployment feasibility | Open; validate Compose and distributed profiles. No free host is approved; provider capability claims require current evidence. |
+| DEC-03 | Hosting and deployment feasibility | Partially resolved. Select standalone Next.js with request-time public configuration. Distributed hosting evidence remains separate. [Details](../architecture/adr/007-runtime-configuration.md) |
 | DEC-04 | Locale, limits and workload | Proposed byte ceilings and reproducible workload. Operator quotas require measurements. [Details](../requirements/QUALITY_TARGETS.md) |
 | DEC-05 | License and name | Partially resolved; owner accepted the existing AGPL v3 `LICENSE` on 2026-11-25. Name/trademark availability remains open. No additional project “or later” designation is inferred. |
 | DEC-06 | Temporary runtime isolation | Accepted separate relay for the local profile. Network and mount denials measured in the isolated fixture. [Details](../architecture/adr/003-temporary-isolation.md) |

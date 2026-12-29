@@ -26,9 +26,11 @@ export function isHealthResponse(value: unknown): value is HealthResponse {
 }
 
 export function createPublicRuntimeConfig(apiBaseUrl = 'http://localhost:3001'): PublicRuntimeConfig {
-  const url = new URL(apiBaseUrl);
-  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash || url.pathname !== '/') {
-    throw new Error('SIRR_PUBLIC_API_URL must be an HTTP(S) origin without credentials, path, query or fragment');
+  const url = URL.parse(apiBaseUrl);
+  const originOnly = /^https?:\/\/[^\s\\/@?#]+\/?$/i;
+  if (!url || !originOnly.test(apiBaseUrl) ||
+      (url.protocol !== 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))) {
+    throw new Error('SIRR_PUBLIC_API_URL must be an HTTPS origin or a loopback HTTP origin');
   }
   return { appName: 'Sirr', apiBaseUrl: url.origin, stage: 'foundation' };
 }
