@@ -13,7 +13,7 @@ Sirr is an open-source, self-hostable project that owns its backend, authenticat
 | ID | Topic | Status and next evidence |
 |---|---|---|
 | DEC-01 | Encryption protocol and authenticated group membership | Proposed MLS browser and interoperability trial. Identity binding, archive design and reviewed test evidence still gate adoption. [Details](../architecture/adr/001-messaging-protocol.md) |
-| DEC-02 | Device enrollment, history and key recovery | Partially resolved on 2026-12-01. A managed user can regain account access after losing the last trusted device and use the recovered account for new messages. Historical access on a new device requires authorization from an existing trusted device. Enrollment, revocation and administrator continuity still need design. |
+| DEC-02 | Device enrollment, history and key recovery | Accepted recovery boundary. Future access survives account recovery. Earlier history requires an existing trusted device of the same participant, including the administrator. Archive transfer implementation awaits review. [Details](../architecture/adr/002-device-trust.md) |
 | DEC-03 | Hosting and deployment feasibility | Open; validate Compose and distributed profiles. No free host is approved; provider capability claims require current evidence. |
 | DEC-04 | Locale, limits and workload | Proposed; default locale, exact byte units, ciphertext overhead and numeric budgets require review and measurements. |
 | DEC-05 | License and name | Partially resolved; owner accepted the existing AGPL v3 `LICENSE` on 2026-11-25. Name/trademark availability remains open. No additional project “or later” designation is inferred. |
