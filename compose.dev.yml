@@ -1,9 +1,11 @@
-# Development dependencies only; no Sirr application services exist yet.
+# Development dependencies only. The web and API preview run separately.
 name: sirr-dev
 
 services:
   postgres:
     image: postgres:17-alpine
+    cpus: 1
+    mem_limit: 512m
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-sirr_dev}
       POSTGRES_USER: ${POSTGRES_USER:-sirr_dev}
@@ -21,6 +23,8 @@ services:
 
   mailpit:
     image: axllent/mailpit:v1.34.0
+    cpus: 0.5
+    mem_limit: 128m
     ports:
       - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
       - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"

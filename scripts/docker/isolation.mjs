@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { withProject } from './probe.mjs';
 
-withProject(new URL('isolation.yml', import.meta.url), {}, (compose, docker) => {
+await withProject(new URL('isolation.yml', import.meta.url), {}, (compose, docker) => {
   compose('up', '-d', '--wait', '--wait-timeout', '60');
   const inspect = name => JSON.parse(docker('inspect', compose('ps', '-q', name)))[0];
   const database = inspect('database');
