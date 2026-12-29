@@ -6,7 +6,14 @@ type Group = {
 
 export function temporarySession(invitation: string, ticket: string, group: Group,
   display: (text: string) => void, ended: () => void) {
-  const socket = new WebSocket('wss://' + location.host + '/api/v1/rooms/live', 'sirr.v1');
+  let socket: WebSocket;
+  try {
+    socket = new WebSocket('wss://' + location.host + '/api/v1/rooms/live', 'sirr.v1');
+  } catch (error) {
+    group.discard();
+    ended();
+    throw error;
+  }
   socket.binaryType = 'arraybuffer';
   let active = false;
   let sending = false;
@@ -14,43 +21,50 @@ export function temporarySession(invitation: string, ticket: string, group: Grou
   let processing = Promise.resolve();
   let waiting = 0;
   let bytes = 0;
+  let settle!: (joined: boolean) => void;
+  const ready = new Promise<boolean>(resolve => { settle = resolve; });
   const close = () => {
     if (closed) return;
     closed = true;
     active = false;
-    socket.close();
+    invitation = ticket = '';
+    clearTimeout(admissionTimeout);
+    settle(false);
     window.removeEventListener('pagehide', close);
-    group.discard();
-    ended();
+    try { socket.close(); } finally {
+      try { group.discard(); } finally { ended(); }
+    }
   };
+  const admissionTimeout = setTimeout(close, 10_000);
   window.addEventListener('pagehide', close, { once: true });
   socket.addEventListener('close', close);
   socket.addEventListener('error', close);
-  const ready = new Promise<boolean>(resolve => {
-    socket.addEventListener('open', () => {
+  socket.addEventListener('open', () => {
+    if (closed || socket.protocol !== 'sirr.v1') return close();
+    try {
       socket.send(invitation + '.' + ticket);
-      ticket = invitation = '';
-    }, { once: true });
-    socket.addEventListener('close', () => resolve(false), { once: true });
-    socket.addEventListener('message', ({ data }) => {
+    } catch { close(); }
+    finally { ticket = invitation = ''; }
+  }, { once: true });
+  socket.addEventListener('message', ({ data }) => {
+    if (closed) return;
+    if (!active) {
+      if (data !== 'joined') return close();
+      clearTimeout(admissionTimeout);
+      active = true;
+      settle(true);
+      return;
+    }
+    if (!(data instanceof ArrayBuffer) || !data.byteLength || data.byteLength > 16_384 ||
+        waiting >= 32 || bytes + data.byteLength > 262_144) return close();
+    waiting++;
+    bytes += data.byteLength;
+    processing = processing.then(async () => {
       if (closed) return;
-      if (!active) {
-        if (data !== 'joined') return close();
-        active = true;
-        resolve(true);
-        return;
-      }
-      if (!(data instanceof ArrayBuffer) || data.byteLength > 16_384 ||
-          waiting >= 32 || bytes + data.byteLength > 262_144) return close();
-      waiting++;
-      bytes += data.byteLength;
-      processing = processing.then(async () => {
-        if (closed) return;
-        const plaintext = await group.open(new Uint8Array(data));
-        if (plaintext.byteLength > 4096) return close();
-        if (!closed) display(new TextDecoder('utf-8', { fatal: true }).decode(plaintext));
-      }).catch(close).finally(() => { waiting--; bytes -= data.byteLength; });
-    });
+      const plaintext = await group.open(new Uint8Array(data));
+      if (!plaintext.byteLength || plaintext.byteLength > 4096) return close();
+      if (!closed) display(new TextDecoder('utf-8', { fatal: true }).decode(plaintext));
+    }).catch(close).finally(() => { waiting--; bytes -= data.byteLength; });
   });
   return {
     ready, close,
@@ -65,7 +79,7 @@ export function temporarySession(invitation: string, ticket: string, group: Grou
         processing = processing.then(async () => {
           if (closed) return;
           const frame = await group.seal(input);
-          if (closed || frame.length > 16_384 || socket.readyState !== WebSocket.OPEN) return close();
+          if (closed || !frame.length || frame.length > 16_384 || socket.readyState !== WebSocket.OPEN) return close();
           socket.send(frame);
           sent = true;
         }).catch(close);
