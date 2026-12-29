@@ -1,3 +1,5 @@
+export { roomErrors } from './rooms.js';
+
 export const locales = ['en', 'ar'] as const;
 export type Locale = typeof locales[number];
 export const sections = ['features', 'security', 'privacy', 'self-hosting', 'download', 'terms'] as const;
