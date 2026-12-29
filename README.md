@@ -21,6 +21,8 @@ Find current work and discussion in [GitHub Issues](https://github.com/samirajaj
 
 ## Run the foundation preview
 
+For a local container build and bilingual smoke check, follow the [foundation Docker guide](docs/deployment/FOUNDATION.md).
+
 Use Node.js 24–26 and the pnpm version listed in `package.json`.
 
 ```sh
