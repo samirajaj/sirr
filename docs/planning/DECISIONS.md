@@ -17,7 +17,7 @@ Sirr is an open-source, self-hostable project that owns its backend, authenticat
 | DEC-03 | Hosting and deployment feasibility | Open; validate Compose and distributed profiles. No free host is approved; provider capability claims require current evidence. |
 | DEC-04 | Locale, limits and workload | Proposed; default locale, exact byte units, ciphertext overhead and numeric budgets require review and measurements. |
 | DEC-05 | License and name | Partially resolved; owner accepted the existing AGPL v3 `LICENSE` on 2026-11-25. Name/trademark availability remains open. No additional project “or later” designation is inferred. |
-| DEC-06 | Temporary runtime isolation | Open; separate runtime without DB credentials/network/media access is preferred for review; combined runtime trades isolation for resource savings. |
+| DEC-06 | Temporary runtime isolation | Accepted separate relay for the local profile. Network and mount denials measured in the isolated fixture. [Details](../architecture/adr/003-temporary-isolation.md) |
 | DEC-07 | Verification, SMTP and metadata | Partially resolved; owner requires email verification by default in public deployments, explicitly disableable by the operator. SMTP source, retention/counters and failure policy detail remain open. Never silently bypass enabled verification. |
 | DEC-08 | Browser media and encrypted playback | Open; approve supported browser/device/codec matrix, low-memory behavior, encrypted seeking and client optimization limitations. |
 | DEC-09 | Retention, deletion and backups | Open; publish a basic P0 retention policy; deletion/export interfaces remain P1. Define backup expiry and recovery/deletion limitations. |
@@ -25,7 +25,7 @@ Sirr is an open-source, self-hostable project that owns its backend, authenticat
 | DEC-11 | Web MVP priorities | Accepted on 2026-12-01. Adopt the existing PRD priorities. P0 includes direct microphone recording, administrator MFA, mandatory first-login password change and accessible themes. P1 includes delivery and read states, unread counts, replies, export and deletion interfaces, advanced media and PWA. |
 | DEC-12 | Sessions, origins and administrator bootstrap | Open; settle browser credential transport, CSRF/CORS, revocation, MFA recovery and secure bootstrap together. |
 | DEC-13 | Support and quality targets | Open; define browsers, workload, load duration, latency, accessibility assessment and RPO/RTO. |
-| DEC-14 | Temporary non-persistence boundary | Open; include proxy logs, error capture, browser history/session restore, swap/crash dumps and backup inputs. Fragment invitations alone do not prove non-persistence. |
+| DEC-14 | Temporary non-persistence boundary | Proposed persistence boundaries. Application, proxy, browser and host inspections remain required. [Details](../architecture/adr/003-temporary-isolation.md) |
 | DEC-15 | Canonical message command and acknowledgment | Open; define persistence, retries/idempotency and shared REST/socket behavior. |
 | DEC-16 | Room lifecycle and disconnect semantics | Partially resolved on 2026-12-01. Successful room creation fixes the deadline. Waiting, joining and sending leave it fixed. The API and event contracts still need expiry and disconnect handling. Reconnect is P1 under TMP-11, with forwarding-only behavior under TMP-09. |
 | DEC-17 | Community workflow and local tooling | Accepted on 2026-11-25. Maintain public contribution standards, a GitHub Project and development Compose tooling. |
