@@ -23,7 +23,7 @@ Sirr is an open-source, self-hostable project that owns its backend, authenticat
 | DEC-09 | Retention, deletion and backups | Open; publish a basic P0 retention policy; deletion/export interfaces remain P1. Define backup expiry and recovery/deletion limitations. |
 | DEC-10 | iOS distribution | Deferred; signing/build/distribution feasibility precedes promises. |
 | DEC-11 | Web MVP priorities | Accepted on 2026-12-01. Adopt the existing PRD priorities. P0 includes direct microphone recording, administrator MFA, mandatory first-login password change and accessible themes. P1 includes delivery and read states, unread counts, replies, export and deletion interfaces, advanced media and PWA. |
-| DEC-12 | Sessions, origins and administrator bootstrap | Open; settle browser credential transport, CSRF/CORS, revocation, MFA recovery and secure bootstrap together. |
+| DEC-12 | Sessions, origins and administrator bootstrap | Proposed opaque sessions, exact origin controls, WebAuthn MFA and local bootstrap. Rollout requires the negative and recovery tests in ADR 004. [Details](../architecture/adr/004-browser-sessions.md) |
 | DEC-13 | Support and quality targets | Open; define browsers, workload, load duration, latency, accessibility assessment and RPO/RTO. |
 | DEC-14 | Temporary non-persistence boundary | Proposed persistence boundaries. Application, proxy, browser and host inspections remain required. [Details](../architecture/adr/003-temporary-isolation.md) |
 | DEC-15 | Canonical message command and acknowledgment | Open; define persistence, retries/idempotency and shared REST/socket behavior. |
