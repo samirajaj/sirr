@@ -4,15 +4,17 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import { requireAccess, type ManagedAccessStore } from './access.js';
 import { ManagedSessions } from './sessions.js';
 import { append, history, readEnvelope } from './messages.js';
+import { PrivateObjects } from './objects.js';
 
 const errors = new Map([['AUTH_REQUIRED', 401], ['DENIED', 403], ['NOT_FOUND', 404], ['INVALID', 400],
-  ['TOO_LARGE', 413], ['CONFLICT', 409]]);
+  ['TOO_LARGE', 413], ['CONFLICT', 409], ['QUOTA', 409], ['LIMITED', 429]]);
 const uuid = '[a-f0-9-]{36}';
 const conversation = new RegExp('^/api/v1/conversations/(' + uuid + ')/messages$');
-const attachment = new RegExp('^/api/v1/conversations/(' + uuid + ')/attachments/(' + uuid + ')$');
+const attachment = new RegExp('^/api/v1/conversations/(' + uuid + ')/attachments/(' + uuid + ')(/content)?$');
+const uploads = new RegExp('^/api/v1/conversations/(' + uuid + ')/uploads(?:/(' + uuid + '))?$');
 
 // Private integration listener. No public bind, login, bootstrap or test backdoor.
-export async function listenManaged(pool: Pool, sessions: ManagedSessions) {
+export async function listenManaged(pool: Pool, sessions: ManagedSessions, objects = new PrivateObjects(pool)) {
   let origin = '';
   const store: ManagedAccessStore = {
     async canAccess(s, id, file) {
@@ -38,6 +40,19 @@ export async function listenManaged(pool: Pool, sessions: ManagedSessions) {
       if (req.method === 'POST' && path === '/api/v1/socket-ticket') {
         return reply(201, { ticket: sessions.ticket(handle, origin, req.headers['x-sirr-csrf']) });
       }
+      const upload = uploads.exec(path);
+      if (upload?.[1]) {
+        sessions.checkCsrf(handle, req.headers['x-sirr-csrf']);
+        await requireAccess(store, session, { kind: 'send', conversationId: upload[1] });
+        if (req.method === 'POST' && !upload[2]) {
+          return reply(201, await objects.stage(req, session, upload[1], () => sessions.principal(handle)));
+        }
+        if (req.method === 'DELETE' && upload[2]) {
+          await objects.cancel(session, upload[1], upload[2]);
+          return reply(200, { cancelled: true });
+        }
+        throw new Error('NOT_FOUND');
+      }
       const file = attachment.exec(path);
       const [route, cursor] = path.split('?before=');
       if (path.split('?before=').length > 2) throw new Error('INVALID');
@@ -57,6 +72,10 @@ export async function listenManaged(pool: Pool, sessions: ManagedSessions) {
         const attachmentId = file[2];
         await requireAccess(store, session, { kind: 'attachment', conversationId: id, attachmentId });
         sessions.principal(handle);
+        if (file[3]) {
+          if (req.headers.range !== undefined) throw new Error('INVALID');
+          return await objects.download(res, session, id, attachmentId, () => sessions.principal(handle));
+        }
         return reply(200, { attachmentId });
       }
       await requireAccess(store, session, { kind: 'history', conversationId: id });
@@ -64,6 +83,7 @@ export async function listenManaged(pool: Pool, sessions: ManagedSessions) {
       sessions.principal(handle);
       return reply(200, page);
     } catch (error) {
+      if (res.headersSent) { res.destroy(); return; }
       const code = error instanceof Error && errors.has(error.message) ? error.message : 'UNAVAILABLE';
       reply(errors.get(code) ?? 503, { code });
     }
@@ -125,8 +145,12 @@ export async function listenManaged(pool: Pool, sessions: ManagedSessions) {
   if (!address || typeof address === 'string') throw new Error('Unavailable');
   origin = 'http://127.0.0.1:' + address.port;
   const heartbeat = setInterval(() => void refresh(), 15_000).unref();
+  const sweep = setInterval(() => void objects.sweep().catch(() => {
+    console.warn('Private object cleanup unavailable');
+  }), 60_000).unref();
   return { origin, notify: (id: string) => refresh(id), async close() {
     clearInterval(heartbeat);
+    clearInterval(sweep);
     for (const socket of sockets.clients) socket.terminate();
     sockets.close();
     await new Promise<void>(resolve => server.close(() => resolve()));
