@@ -26,8 +26,8 @@ Sirr is an open-source, self-hostable project that owns its backend, authenticat
 | DEC-12 | Sessions, origins and administrator bootstrap | Proposed opaque sessions, exact origin controls, WebAuthn MFA and local bootstrap. Rollout requires the negative and recovery tests in ADR 004. [Details](../architecture/adr/004-browser-sessions.md) |
 | DEC-13 | Support and quality targets | Open; define browsers, workload, load duration, latency, accessibility assessment and RPO/RTO. |
 | DEC-14 | Temporary non-persistence boundary | Proposed persistence boundaries. Application, proxy, browser and host inspections remain required. [Details](../architecture/adr/003-temporary-isolation.md) |
-| DEC-15 | Canonical message command and acknowledgment | Open; define persistence, retries/idempotency and shared REST/socket behavior. |
-| DEC-16 | Room lifecycle and disconnect semantics | Partially resolved on 2026-12-01. Successful room creation fixes the deadline. Waiting, joining and sending leave it fixed. The API and event contracts still need expiry and disconnect handling. Reconnect is P1 under TMP-11, with forwarding-only behavior under TMP-09. |
+| DEC-15 | Canonical message command and acknowledgment | Proposed shared v1 command handler, transactional commit receipts, deduplication and ordered history. [Details](../architecture/adr/006-command-contracts.md) |
+| DEC-16 | Room lifecycle and disconnect semantics | Accepted creation-time deadline. Proposed serialized checks, disconnect clearing and no P0 resume or replay. [Details](../architecture/adr/006-command-contracts.md) |
 | DEC-17 | Community workflow and local tooling | Accepted on 2026-11-25. Maintain public contribution standards, a GitHub Project and development Compose tooling. |
 
 ## Delivery references
