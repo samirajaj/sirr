@@ -14,8 +14,7 @@ export class RoomError extends Error {
   }
 }
 
-// Single-process allocation boundary. No HTTP or membership adapter until the
-// independent credential and group admission gates in ADR 001 are resolved.
+// Single-process allocation boundary. Group admission is a separate operation.
 export class TemporaryRooms {
   readonly #key = randomBytes(32);
   readonly #challenges = new Map<string, Challenge>();
@@ -49,7 +48,8 @@ export class TemporaryRooms {
   }
 
   async challenge(source: string, mailbox: string) {
-    if (!source || source.length > 128 || mailbox.length > 254 || !/^[^@\s<>]+@[^@\s<>]+$/.test(mailbox)) {
+    if (!source || source.length > 128 || mailbox.length > 254 ||
+        !/^[a-z0-9_+%-]+(?:\.[a-z0-9_+%-]+)*@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(mailbox)) {
       throw new RoomError('INVALID');
     }
     this.sweep();
@@ -124,7 +124,7 @@ export class TemporaryRooms {
       invite: this.#digest('invite', invitation), owner: this.#digest('owner', owner),
       deadline: now + minutes * minute,
     });
-    return { id, invitation, owner, lifetimeMs: minutes * minute };
+    return { id, invitation, owner, lifetimeMs: minutes * minute, deadline: new Date(now + minutes * minute).toISOString() };
   }
 
   assertActive(id: string) {
