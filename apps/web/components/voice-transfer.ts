@@ -98,7 +98,9 @@ export function voiceTransfer(room: string, csrf: string,
         const audio = await open(data, metadata);
         signal.throwIfAborted();
         return { audio };
-      } catch { return { error: 'corrupt' }; }
+      } catch (error) {
+        return { error: error instanceof RangeError || signal.aborted ? 'failed' : 'corrupt' };
+      }
     } catch { return { error: 'failed' }; }
     finally { loading = false; }
   }

@@ -46,3 +46,18 @@ On 2026-12-29, Chrome 158.0.8127.108 completed the 600,021 ms run. The encoded c
 Keep WebM/Opus and MP4/AAC as candidates. Authenticate the complete bounded voice object before creating a playback URL. Do not generalize to larger media or use the command channel for these samples. Several frames already exceed [v1 command limits](../architecture/adr/006-command-contracts.md). Measure the final format including padding against the stored-byte cap.
 
 Keep the [qualification matrix](../requirements/QUALITY_TARGETS.md) open for other browser versions, Firefox, Safari, Android and iOS, physical microphone interruption, cross-engine playback, 10-minute duration, 90% seek, memory measurement and independent MLS interoperability. No public voice or secure chat support follows from this local run.
+
+## Renderer memory under pressure
+
+Run `node scripts/spikes/working-set.mjs` and `node scripts/spikes/working-set.mjs --small` separately in each Windows channel. PowerShell samples the sum of WorkingSet64 for only the renderer PIDs supplied by the current browser session. After a 128-byte warm-up, poll at a requested 25 ms interval. Require a stable set of renderer PIDs. Request a 64 MiB JavaScript old-space limit. The full sequence uses 1,000,000, 2,500,000 and 4,990,000 bytes of synthetic input. The small run uses the first size alone. Both include MLS encode, decode, corrupt and truncated copies and duplicate rejection.
+
+| Channel | Scenario | Renderers | Baseline bytes | Peak bytes | Additional bytes | 32 MiB target |
+|---|---|---:|---:|---:|---:|---|
+| Chrome 158.0.8127.108 | Full | 2 | 154,087,424 | 237,867,008 | 83,779,584 | Failed |
+| Edge 159.0.4402.78 | Full | 1 | 82,350,080 | 166,342,656 | 83,992,576 | Failed |
+| Chrome 158.0.8127.108 | Small | 2 | 155,852,800 | 164,458,496 | 8,605,696 | Passed |
+| Edge 159.0.4402.78 | Small | 1 | 77,963,264 | 85,667,840 | 7,704,576 | Passed |
+
+The full pressure case exceeded the target twice in both channels. Keep 5 MB as a storage ceiling. Use 1 MB as the next constrained-client **test input** only. These samples include both peers, negative-test copies and potentially shared pages. They exclude some browser services and media decoding, may miss peaks and cannot establish a safe phone threshold. Measure a dedicated receiver on physical hardware before enabling this profile.
+
+`pnpm --filter @sirr/web test` covers the exact byte ceiling, missing and inconsistent lengths, overlapping decrypts and synthetic allocation failure. The player refuses failed allocations without constructing a playable URL or mislabeling a memory error as a corrupted recording. See [managed exchange](MANAGED.md) for the separate two-browser-context transfer and playback checks.
