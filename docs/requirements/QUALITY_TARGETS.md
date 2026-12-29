@@ -6,6 +6,8 @@ These are pass criteria for future builds. Record the exact commit, dependencies
 
 ## Client matrix
 
+The [initial Windows media trial](../experiments/BROWSER_MEDIA.md) covers synthetic capture in Chrome and Edge. Physical devices, cross-engine playback and memory profiling still need evidence.
+
 | Target at qualification time | Physical coverage | Recording and playback candidates |
 |---|---|---|
 | Current and previous stable Chrome and Edge on Windows 11 | Desktop keyboard, NVDA with Chrome | WebM/Opus, then MP4/AAC |
