@@ -11,6 +11,8 @@ const bundle = await require('esbuild').build({
     contents: `
       import { createRoot } from 'react-dom/client';
       import { VoiceComposer } from './components/voice-composer';
+      import { VoicePlayer } from './components/voice-player';
+      import { roundTrip } from '../../scripts/spikes/media-browser.mjs';
       import './app/globals.css';
       const root = createRoot(document.getElementById('root'));
       window.calls = 0;
@@ -20,12 +22,19 @@ const bundle = await require('esbuild').build({
             if (!blob.size) throw new Error('empty');
             window.calls++;
             if (window.calls === 1) throw new Error('synthetic transfer failure');
+            const { data } = await roundTrip(new Uint8Array(await blob.arrayBuffer()));
+            window.received = new Blob([data], { type: blob.type });
             return 'sent';
           }} />
       );
+      window.receive = scope => root.render(<VoicePlayer locale="en" scope={scope}
+        loadVerified={async () => scope === 'allowed' ? { audio: window.received } : { error: scope }} />);
     `,
   },
   jsx: 'automatic', write: false, bundle: true, outdir: 'unused',
+  nodePaths: [resolve('.local/sirr-m0/node_modules')],
+  external: ['@hpke/chacha20poly1305', '@hpke/dhkem-x448', '@hpke/ml-kem', '@hpke/hybridkem-x-wing',
+    '@noble/ciphers/*', '@noble/post-quantum/*', 'node:crypto'],
   define: { 'process.env.NODE_ENV': '"production"' },
 });
 const output = ext => bundle.outputFiles.find(file => file.path.endsWith(ext)).text;
@@ -77,7 +86,25 @@ try {
   await press('إرسال');
   await page.getByText('تسجيل رسالة صوتية').first().waitFor();
   assert.equal(await calls(), 2);
-  console.log('PASS permission, duration, cancellation, quota, RTL preview and send retry in', browser.version());
+  await page.evaluate(() => window.receive('allowed'));
+  await press('Load voice message');
+  await page.locator('audio').evaluate(async audio => {
+    audio.muted = true;
+    await audio.play();
+    audio.pause();
+    audio.currentTime = 0.3;
+  });
+  await page.waitForFunction(() => {
+    const audio = document.querySelector('audio');
+    return audio.paused && !audio.seeking && Math.abs(audio.currentTime - 0.3) < 0.1;
+  });
+  for (const reason of ['denied', 'corrupt']) {
+    await page.evaluate(value => window.receive(value), reason);
+    await press('Load voice message');
+    await page.getByRole('alert').waitFor();
+    assert.equal(await page.locator('audio').count(), 0);
+  }
+  console.log('PASS capture, cancel, quota, retry, MLS playback, seek, scope switch and denial in', browser.version());
 } finally {
   await browser.close();
 }
