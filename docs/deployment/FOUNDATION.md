@@ -1,6 +1,14 @@
-# Foundation container profile
+# Foundation production build and container profile
 
 [EP-01](https://github.com/samirajaj/sirr/issues/4) · WEB-01/02, DEP-02/03, NFR-09
+
+## Local Node production build
+
+Install with `pnpm install --frozen-lockfile`, then run `pnpm build` and `pnpm start` in the repository root. The launcher copies matching static assets into the standalone Next.js output and runs the compiled API and web server with `NODE_ENV=production`. The two processes listen only on 127.0.0.1. Both stop when either exits. Stop the launcher with Ctrl+C. Rebuild after source changes. Avoid running development and production builds in the same checkout simultaneously.
+
+Set distinct TCP ports in `WEB_PORT` and `API_PORT` before starting if 3000 or 3001 is already occupied. For a one-shot smoke test run `node scripts/start-preview.mjs --check` after the build. It exits after checking all localized pages, linked scripts and styles, runtime configuration, health flags, allowed and denied origins and the absence of experimental API routes. This profile accepts no private conversation data. It starts no database or mail service.
+
+## Container build
 
 Use the repository root with Docker Compose and Linux containers. The build installs the pinned workspace package manager, checks the frozen lockfile and builds both TypeScript services. The web image contains standalone Next.js and static assets. The API image contains the compiled server and production dependencies. Both run as the unprivileged Node user. Database and mail credentials have no role in this preview.
 
