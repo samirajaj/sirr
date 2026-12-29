@@ -1,0 +1,43 @@
+# Synthetic M0 boundary probe. No published ports or existing volumes.
+x-probe: &probe
+  image: node:24-bookworm-slim
+  user: node
+  command: ["node", "-e", "setInterval(() => {}, 60000)"]
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 160m
+  cpus: 0.5
+  pids_limit: 32
+  logging:
+    driver: none
+
+services:
+  temporary:
+    <<: *probe
+    networks: [relay]
+  managed:
+    <<: *probe
+    networks: [storage]
+    volumes: ["media:/private-media:ro"]
+  database:
+    image: postgres:17-alpine
+    networks: [storage]
+    mem_limit: 256m
+    cpus: 0.5
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Isolated test password required}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
+networks:
+  relay:
+    internal: true
+  storage:
+    internal: true
+
+volumes:
+  media:
