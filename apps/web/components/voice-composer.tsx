@@ -29,12 +29,18 @@ type Phase = 'idle' | 'pending' | 'recording' | 'preview' | 'sending';
 type Failure = 'denied' | 'unavailable' | 'unsupported' | 'quota' | 'failed';
 type Props = {
   locale: Locale;
+  scope: string;
+  receiverFormats: readonly string[];
   // The caller deducts format overhead and must encrypt locally before any transfer.
   maxPlaintextBytes: number;
   sendEncrypted: (recording: Blob, signal: AbortSignal) => Promise<'sent' | 'quota'>;
 };
 
-export function VoiceComposer({ locale, maxPlaintextBytes, sendEncrypted }: Props) {
+export function VoiceComposer(props: Props) {
+  return <ScopedComposer key={props.scope} {...props} />;
+}
+
+function ScopedComposer({ locale, maxPlaintextBytes, sendEncrypted, receiverFormats }: Props) {
   const copy = labels[locale];
   const [phase, setPhase] = useState<Phase>('idle');
   const [failure, setFailure] = useState<Failure>();
@@ -61,7 +67,8 @@ export function VoiceComposer({ locale, maxPlaintextBytes, sendEncrypted }: Prop
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return clear('unsupported');
     // The cross-engine trial found Firefox Ogg seekable where its WebM timed out.
     const mimeType = ['audio/ogg;codecs=opus', 'audio/webm;codecs=opus', 'audio/mp4;codecs=mp4a.40.2']
-      .find(type => MediaRecorder.isTypeSupported(type) && document.createElement('audio').canPlayType(type));
+      .find(type => receiverFormats.includes(type) && MediaRecorder.isTypeSupported(type) &&
+        document.createElement('audio').canPlayType(type));
     if (!mimeType) return clear('unsupported');
     if (!Number.isSafeInteger(maxPlaintextBytes) || maxPlaintextBytes < 1) return clear('quota');
     const budget = Math.min(5_000_000, maxPlaintextBytes);
@@ -125,7 +132,7 @@ export function VoiceComposer({ locale, maxPlaintextBytes, sendEncrypted }: Prop
   async function submit() {
     const signal = active.current?.signal;
     if (!preview || !signal || sending.current) return;
-    if (preview.blob.size > maxPlaintextBytes) return clear('quota');
+    if (!Number.isSafeInteger(maxPlaintextBytes) || preview.blob.size > maxPlaintextBytes) return clear('quota');
     sending.current = true;
     setFailure(undefined);
     setPhase('sending');

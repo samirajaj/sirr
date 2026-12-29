@@ -1,4 +1,5 @@
-import { createServer } from 'node:http';
+import { createServer, type RequestListener } from 'node:http';
+import { createServer as createSecureServer } from 'node:https';
 import type { Pool } from 'pg';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { requireAccess, type ManagedAccessStore } from './access.js';
@@ -14,8 +15,10 @@ const attachment = new RegExp('^/api/v1/conversations/(' + uuid + ')/attachments
 const uploads = new RegExp('^/api/v1/conversations/(' + uuid + ')/uploads(?:/(' + uuid + '))?$');
 
 // Private integration listener. No public bind, login, bootstrap or test backdoor.
-export async function listenManaged(pool: Pool, sessions: ManagedSessions, objects = new PrivateObjects(pool)) {
+export async function listenManaged(pool: Pool, sessions: ManagedSessions, objects = new PrivateObjects(pool),
+  tls?: { cert: string; key: string }) {
   let origin = '';
+  const scheme = tls ? 'https://' : 'http://';
   const store: ManagedAccessStore = {
     async canAccess(s, id, file) {
       const result = await pool.query('SELECT managed.can_access($1,$2,$3,$4,$5) AS allowed',
@@ -23,14 +26,14 @@ export async function listenManaged(pool: Pool, sessions: ManagedSessions, objec
       return result.rows[0]?.allowed === true;
     },
   };
-  const server = createServer({ requestTimeout: 10_000, headersTimeout: 5000 }, async (req, res) => {
+  const listener: RequestListener = async (req, res) => {
     const reply = (status: number, data: object) => {
       res.writeHead(status, { 'Cache-Control': 'no-store', 'Content-Type': 'application/json',
         'X-Content-Type-Options': 'nosniff' });
       res.end(JSON.stringify(data));
     };
     try {
-      if ('http://' + req.headers.host !== origin ||
+      if (scheme + req.headers.host !== origin ||
           (req.headers.origin !== origin && (req.method !== 'GET' || req.headers['sec-fetch-site'] !== 'same-origin'))) {
         throw new Error('DENIED');
       }
@@ -87,14 +90,16 @@ export async function listenManaged(pool: Pool, sessions: ManagedSessions, objec
       const code = error instanceof Error && errors.has(error.message) ? error.message : 'UNAVAILABLE';
       reply(errors.get(code) ?? 503, { code });
     }
-  });
+  };
+  const limits = { requestTimeout: 10_000, headersTimeout: 5000 };
+  const server = tls ? createSecureServer({ ...limits, ...tls }, listener) : createServer(limits, listener);
   server.maxConnections = 128;
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 4096, perMessageDeflate: false });
   const subscribed = new Map<WebSocket, { handle: string; id: string }>();
   server.on('upgrade', (req, connection, head) => {
     const handle = sessions.handle(req.headers.cookie);
     if (req.url !== '/api/v1/events' || req.headers.origin !== origin ||
-        'http://' + req.headers.host !== origin || req.headers['sec-websocket-protocol'] !== 'sirr.v1') {
+        scheme + req.headers.host !== origin || req.headers['sec-websocket-protocol'] !== 'sirr.v1') {
       return connection.destroy();
     }
     try { sessions.principal(handle); } catch { return connection.destroy(); }
@@ -143,7 +148,7 @@ export async function listenManaged(pool: Pool, sessions: ManagedSessions, objec
   });
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('Unavailable');
-  origin = 'http://127.0.0.1:' + address.port;
+  origin = scheme + '127.0.0.1:' + address.port;
   const heartbeat = setInterval(() => void refresh(), 15_000).unref();
   const sweep = setInterval(() => void objects.sweep().catch(() => {
     console.warn('Private object cleanup unavailable');

@@ -29,3 +29,11 @@ An isolated dump restored to a fresh database on the same PostgreSQL instance. A
 ## Staged private objects
 
 Run `node scripts/docker/objects.mjs` after the same build. The [bounded database profile](../architecture/adr/008-bounded-voice-storage.md) tested a user cap of 100,000 bytes and a total of 150,000. Two simultaneous 100,000-byte submissions by the administrator and member yielded one accepted upload and one quota rejection. The second user's upload hit the instance cap. Wrong lengths, unpublished objects, an unauthorized commit, revocation, range requests and changed retry inputs failed. Cancellation and expiry released quota. A rejected finalization rolled back the message and outbox. An identical retry returned the original attachment ID. The authorized client retrieved exactly the staged bytes in two chunks.
+
+## Voice exchange
+
+Run `node scripts/spikes/voice-exchange.mjs` with each Chromium channel from the [browser setup](BROWSER_MEDIA.md) and the managed build above. Docker generates a disposable loopback certificate in a networkless OpenSSL process. Playwright accepts a self-signed certificate only inside disposable contexts with requests restricted to the listener origin. This is a session and payload integration test. It cannot qualify a public certificate chain.
+
+Separate sender and receiver contexts generate credentials locally. The driver exchanges public KeyPackages and pins before group creation. The sender selects a mutually advertised format, produces one MLS frame for audio and another for its digest and type, uploads ciphertext and commits the message. The receiver retrieves both through the member-specific APIs, processes the metadata and checks the matching audio before playback. This test-only mapping needs protocol and archive review before wider use.
+
+Chrome and Edge on Windows passed separate runs. Cancelling a preview and switching scope while recording sent no upload. With no common format the composer rejected capture. For the completed recording, simulated response loss after the first commit produced one upload, one stored message and an identical retry receipt. The administrator played, paused and sought to 1.5 seconds. A third account received HTTP 404. Physical devices, peer identity ceremony and durable access to already-consumed messages are still unqualified.
