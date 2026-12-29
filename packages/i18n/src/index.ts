@@ -1,4 +1,5 @@
 export { roomErrors } from './rooms.js';
+export { managedDisclosure } from './managed.js';
 
 export const locales = ['en', 'ar'] as const;
 export type Locale = typeof locales[number];
