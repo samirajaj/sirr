@@ -32,7 +32,7 @@ async function reject(action) {
   ensure(rejected, 'Unexpected acceptance');
 }
 
-async function roundTrip(plaintext) {
+export async function roundTrip(plaintext) {
   const { context, sender, member, outsider } = await group();
   const sent = await mls.createApplicationMessage({ context, state: sender, message: plaintext });
   const frame = mls.encode(mls.mlsMessageEncoder, sent.message);

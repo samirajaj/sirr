@@ -22,6 +22,8 @@ node scripts/spikes/media.mjs
 
 ## Observations
 
+Run `node scripts/spikes/voice-ui.mjs` after installing the same test dependencies and the workspace packages to exercise the isolated React controls in the selected browser. It routes all browser requests to a local fixture and uses disposable MLS state in one page. It checks cancellation, permission, duration, retry, preview, playback, seek, scope change and rejection. The UI receives simulated authorization results. No authenticated server or persistent attachment store participates.
+
 | Windows browser | Actual recording | Source bytes | MLS bytes | Seek after authenticated playback |
 |---|---|---:|---:|---|
 | Chrome 158.0.8127.108 | WebM/Opus | 18,783 | 18,941 | 1.25 s |
