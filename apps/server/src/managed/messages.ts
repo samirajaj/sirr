@@ -76,7 +76,8 @@ export async function history(pool: Pool, session: VerifiedSession, room: string
   }
   const { rows } = await pool.query(
     'SELECT COALESCE($5::bigint, a.last_sequence) AS watermark, m.sequence, m.ciphertext, m.accepted_at, m.attachment_id ' +
-    'FROM managed.accounts a LEFT JOIN managed.messages m ON m.conversation_id=a.conversation_id ' +
+    'FROM managed.accounts a JOIN managed.device_history h ON h.device_id=$4 AND h.conversation_id=a.conversation_id ' +
+    'LEFT JOIN managed.messages m ON m.conversation_id=a.conversation_id AND m.sequence>=h.first_sequence ' +
     'AND m.sequence <= COALESCE($5::bigint, a.last_sequence) AND ($6::bigint IS NULL OR m.sequence < $6) ' +
     'WHERE a.conversation_id=$1 AND managed.can_access($2,$3,$4,$1) ORDER BY m.sequence DESC LIMIT $7',
     [room, session.accountId, session.generation, session.deviceId, high, before, size + 1]);

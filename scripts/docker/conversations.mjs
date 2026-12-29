@@ -39,6 +39,12 @@ export async function withConversations(check, limits = [], tls) {
       const admin = await provision('admin');
       const member = await provision('member', admin);
       const other = await provision('other', admin);
+      for (const principal of [member, other]) {
+        for (const actor of [admin, principal]) {
+          await pool.query('SELECT managed.enroll_future($1,1,$2,$3)',
+            [actor.id, actor.verified.deviceId, principal.room]);
+        }
+      }
       const objects = new PrivateObjects(pool, ...limits);
       listener = await listenManaged(pool, sessions, objects, tls);
       const { origin } = listener;
