@@ -59,7 +59,8 @@ export function VoiceComposer({ locale, maxPlaintextBytes, sendEncrypted }: Prop
   async function start() {
     if (active.current) return;
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return clear('unsupported');
-    const mimeType = ['audio/webm;codecs=opus', 'audio/mp4;codecs=mp4a.40.2', 'audio/ogg;codecs=opus']
+    // The cross-engine trial found Firefox Ogg seekable where its WebM timed out.
+    const mimeType = ['audio/ogg;codecs=opus', 'audio/webm;codecs=opus', 'audio/mp4;codecs=mp4a.40.2']
       .find(type => MediaRecorder.isTypeSupported(type) && document.createElement('audio').canPlayType(type));
     if (!mimeType) return clear('unsupported');
     if (!Number.isSafeInteger(maxPlaintextBytes) || maxPlaintextBytes < 1) return clear('quota');
