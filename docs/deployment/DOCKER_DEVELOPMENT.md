@@ -32,6 +32,8 @@ Stop services with `docker compose -f compose.dev.yml down`. Deleting named volu
 
 ## Image policy and next work
 
+See the [managed restore drill](RESTORE.md) for a clean-volume test and the boundary between development checks and production recovery.
+
 The initial candidates are the official `postgres:17-alpine` major tag and `axllent/mailpit:v1.34.0`. These are development choices, not final production stack decisions. PostgreSQL patch tags may change under the major tag; review versions and pin verified digests for reproducible production deployment. Mailpit's release tag is versioned but also needs controlled update review.
 
 Future work includes reviewed app Dockerfiles, minimal/non-root runtime images, a production Compose/proxy configuration, migrations, health/readiness, restricted networks/mounts, coherent DB/media backup/restore and temporary-process non-persistence checks. Do not create fake application Dockerfiles before build outputs and runtime decisions exist.
