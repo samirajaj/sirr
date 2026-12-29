@@ -13,7 +13,7 @@ export async function withProject(file, overrides, check) {
     '--env-file', fileURLToPath(new URL('../../.env.example', import.meta.url)),
     '-f', fileURLToPath(file), ...args);
   try {
-    await check(compose, docker);
+    await check(compose, docker, env.POSTGRES_PASSWORD);
   } finally {
     compose('down', '--volumes', '--timeout', '5');
   }

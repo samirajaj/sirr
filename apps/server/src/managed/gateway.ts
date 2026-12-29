@@ -1,0 +1,123 @@
+import { createServer } from 'node:http';
+import type { Pool } from 'pg';
+import { WebSocketServer, type WebSocket } from 'ws';
+import { requireAccess, type ManagedAccessStore } from './access.js';
+import { ManagedSessions } from './sessions.js';
+
+const errors = new Map([['AUTH_REQUIRED', 401], ['DENIED', 403], ['NOT_FOUND', 404], ['INVALID', 400]]);
+const uuid = '[a-f0-9-]{36}';
+const conversation = new RegExp('^/api/v1/conversations/(' + uuid + ')/messages$');
+const attachment = new RegExp('^/api/v1/conversations/(' + uuid + ')/attachments/(' + uuid + ')$');
+
+// Private integration listener. No public bind, login, bootstrap or test backdoor.
+export async function listenManaged(pool: Pool, sessions: ManagedSessions) {
+  let origin = '';
+  const store: ManagedAccessStore = {
+    async canAccess(s, id, file) {
+      const result = await pool.query('SELECT managed.can_access($1,$2,$3,$4,$5) AS allowed',
+        [s.accountId, s.generation, s.deviceId, id, file ?? null]);
+      return result.rows[0]?.allowed === true;
+    },
+  };
+  const server = createServer({ requestTimeout: 10_000, headersTimeout: 5000 }, async (req, res) => {
+    const reply = (status: number, data: object) => {
+      res.writeHead(status, { 'Cache-Control': 'no-store', 'Content-Type': 'application/json',
+        'X-Content-Type-Options': 'nosniff' });
+      res.end(JSON.stringify(data));
+    };
+    try {
+      if ('http://' + req.headers.host !== origin ||
+          (req.headers.origin !== origin && (req.method !== 'GET' || req.headers['sec-fetch-site'] !== 'same-origin'))) {
+        throw new Error('DENIED');
+      }
+      const handle = sessions.handle(req.headers.cookie);
+      const session = sessions.principal(handle, true);
+      const path = req.url ?? '';
+      if (req.method === 'POST' && path === '/api/v1/socket-ticket') {
+        return reply(201, { ticket: sessions.ticket(handle, origin, req.headers['x-sirr-csrf']) });
+      }
+      const file = attachment.exec(path);
+      const id = file?.[1] ?? conversation.exec(path)?.[1];
+      if (!id || req.method !== 'GET') throw new Error('NOT_FOUND');
+      if (file?.[2]) {
+        const attachmentId = file[2];
+        await requireAccess(store, session, { kind: 'attachment', conversationId: id, attachmentId });
+        sessions.principal(handle);
+        return reply(200, { attachmentId });
+      }
+      await requireAccess(store, session, { kind: 'history', conversationId: id });
+      const { rows } = await pool.query(
+        'SELECT last_sequence FROM managed.accounts WHERE conversation_id=$1 AND managed.can_access($2,$3,$4,$1)',
+        [id, session.accountId, session.generation, session.deviceId]);
+      sessions.principal(handle);
+      if (!rows[0]) throw new Error('NOT_FOUND');
+      return reply(200, { watermark: rows[0].last_sequence });
+    } catch (error) {
+      const code = error instanceof Error && errors.has(error.message) ? error.message : 'UNAVAILABLE';
+      reply(errors.get(code) ?? 503, { code });
+    }
+  });
+  server.maxConnections = 128;
+  const sockets = new WebSocketServer({ noServer: true, maxPayload: 4096, perMessageDeflate: false });
+  const subscribed = new Map<WebSocket, { handle: string; id: string }>();
+  server.on('upgrade', (req, connection, head) => {
+    const handle = sessions.handle(req.headers.cookie);
+    if (req.url !== '/api/v1/events' || req.headers.origin !== origin ||
+        'http://' + req.headers.host !== origin || req.headers['sec-websocket-protocol'] !== 'sirr.v1') {
+      return connection.destroy();
+    }
+    try { sessions.principal(handle); } catch { return connection.destroy(); }
+    sockets.handleUpgrade(req, connection, head, socket => {
+      const timer = setTimeout(() => socket.terminate(), 5000).unref();
+      socket.once('close', () => { clearTimeout(timer); subscribed.delete(socket); });
+      socket.on('error', () => socket.terminate());
+      let authenticated = false;
+      let pending = false;
+      socket.on('message', async (bytes, binary) => {
+        try {
+          if (binary || pending || subscribed.has(socket)) throw new Error('DENIED');
+          const text = bytes.toString();
+          if (!authenticated) {
+            sessions.connect(handle, origin, text);
+            authenticated = true;
+            socket.send('ready');
+            return;
+          }
+          pending = true;
+          const session = sessions.principal(handle, true);
+          await requireAccess(store, session, { kind: 'subscribe', conversationId: text });
+          sessions.principal(handle);
+          if (socket.readyState !== socket.OPEN) return;
+          clearTimeout(timer);
+          subscribed.set(socket, { handle, id: text });
+          socket.send('subscribed');
+        } catch { socket.close(1008); }
+      });
+    });
+  });
+  async function refresh(id?: string) {
+    await Promise.all([...subscribed].map(async ([socket, sub]) => {
+      if (id && id !== sub.id) return;
+      try {
+        await requireAccess(store, sessions.principal(sub.handle), { kind: 'delivery', conversationId: sub.id });
+        sessions.principal(sub.handle);
+        if (socket.bufferedAmount > 262_144) throw new Error('LIMITED');
+        if (id && socket.readyState === socket.OPEN) socket.send('changed');
+      } catch { subscribed.delete(socket); socket.close(1008); }
+    }));
+  }
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => { server.off('error', reject); resolve(); });
+  });
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('Unavailable');
+  origin = 'http://127.0.0.1:' + address.port;
+  const heartbeat = setInterval(() => void refresh(), 15_000).unref();
+  return { origin, notify: (id: string) => refresh(id), async close() {
+    clearInterval(heartbeat);
+    for (const socket of sockets.clients) socket.terminate();
+    sockets.close();
+    await new Promise<void>(resolve => server.close(() => resolve()));
+  } };
+}
