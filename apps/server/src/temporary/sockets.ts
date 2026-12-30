@@ -1,6 +1,7 @@
 import { randomBytes, createHash } from 'node:crypto';
 import { WebSocketServer } from 'ws';
-import { listenForCreation } from './http.js';
+import { listenForCreation, type LocalAssets } from './http.js';
+import { RoomLobby } from './lobby.js';
 import { TemporaryRelay, type RelayPeer } from './relay.js';
 import { RoomError, TemporaryRooms } from './rooms.js';
 
@@ -9,7 +10,8 @@ type Grant = { room: string; until: number; current: () => boolean };
 
 // The verified roster adapter alone issues admissions. An invitation holder
 // cannot request a ticket from this listener or select an identity on the wire.
-export async function listenForRooms(rooms: TemporaryRooms, tls: { cert: string; key: string }) {
+export async function listenForRooms(rooms: TemporaryRooms, tls: { cert: string; key: string }, assets?: LocalAssets) {
+  const lobby = assets ? new RoomLobby(rooms) : undefined;
   const grants = new Map<string, Grant>();
   const active = new Map<RelayPeer, Grant>();
   const relay = new TemporaryRelay(rooms, (room, peer) => {
@@ -17,6 +19,7 @@ export async function listenForRooms(rooms: TemporaryRooms, tls: { cert: string;
     return proof?.room === room && proof.current();
   });
   const sweep = () => {
+    lobby?.sweep();
     relay.sweep();
     const now = performance.now();
     for (const [id, grant] of grants) {
@@ -30,18 +33,20 @@ export async function listenForRooms(rooms: TemporaryRooms, tls: { cert: string;
       relay.leave(grant.room, peer);
     }
   };
-  const { origin, server } = await listenForCreation(rooms, sweep, tls);
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 16_384, perMessageDeflate: false });
+  const { origin, server } = await listenForCreation(rooms, sweep, tls, assets);
+  const wss = new WebSocketServer({ noServer: true, maxPayload: lobby ? 40_960 : 16_384, perMessageDeflate: false });
   let attempts = 0;
   let reset = 0;
   server.on('upgrade', (req, connection, head) => {
     const now = performance.now();
     if (now >= reset) { reset = now + 1000; attempts = 0; }
     if (++attempts > 24 || req.url !== '/api/v1/rooms/live' || req.headers.origin !== origin ||
-        'https://' + req.headers.host !== origin || req.headers['sec-websocket-protocol'] !== 'sirr.v1') {
+        'https://' + req.headers.host !== origin ||
+        req.headers['sec-websocket-protocol'] !== (lobby ? 'sirr.lobby.v1' : 'sirr.v1')) {
       return connection.destroy();
     }
     wss.handleUpgrade(req, connection, head, socket => {
+      if (lobby) return lobby.connect(socket);
       let queued = 0;
       const timer = setTimeout(() => socket.terminate(), 5000).unref();
       const peer: RelayPeer = {

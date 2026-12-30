@@ -70,14 +70,20 @@ export async function seal(data) {
   return mls.encode(mls.mlsMessageEncoder, sent.message);
 }
 
-export async function open(frame) {
+export async function receive(frame) {
   const current = state;
   const message = mls.decode(mls.mlsMessageDecoder, frame);
   if (message?.wireformat !== mls.wireformats.mls_private_message) throw new Error('Invalid frame');
   const result = await mls.processMessage({ context, state, message });
-  if (!result.message || current !== state) throw new Error('Expected current private application data');
+  if (result.kind !== 'applicationMessage' || current !== state) throw new Error('Expected current private application data');
+  const sender = mls.getLeafNodeAt(result.newState, result.senderLeafIndex);
+  if (!matches(sender)) throw new Error('Unknown sender');
   state = result.newState;
-  return result.message;
+  return { identity: encode(sender.credential.identity), message: result.message };
+}
+
+export async function open(frame) {
+  return (await receive(frame)).message;
 }
 
 export const sendText = async value => encode(await seal(text(value)));
