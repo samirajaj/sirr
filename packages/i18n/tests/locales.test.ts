@@ -22,3 +22,16 @@ test('route locale validation and direction are explicit', () => {
   assert.equal(direction('ar'), 'rtl');
   assert.equal(direction('en'), 'ltr');
 });
+
+test('each public answer has a distinct localized question', () => {
+  const count = getDictionary('en').faq.items.length;
+  for (const locale of locales) {
+    const { items } = getDictionary(locale).faq;
+    assert.equal(items.length, count);
+    assert.equal(new Set(items.map(item => item.question)).size, count);
+    for (const { question, answer } of items) {
+      assert.ok(question.endsWith(locale === 'ar' ? '؟' : '?'));
+      assert.match(answer, locale === 'ar' ? /\p{Script=Arabic}/u : /[a-z]/);
+    }
+  }
+});
