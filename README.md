@@ -45,6 +45,14 @@ Open `http://127.0.0.1:3000/en` for English or `http://127.0.0.1:3000/ar` for Ar
 
 Set `SIRR_PUBLIC_API_URL` on the running web service to select an HTTPS API origin without rebuilding. Plain HTTP is limited to loopback for development. See [runtime configuration](docs/architecture/adr/007-runtime-configuration.md) for origin routing and the public configuration boundary.
 
+## Mobile starter
+
+The [React Native app](apps/mobile/App.tsx) uses Expo and TypeScript. It displays only the Sirr name in Arabic and English. It has no sign-in, messaging or backend connection.
+
+After the workspace install, run `pnpm mobile` from the repository root. On a trusted Wi-Fi network, open the QR code on an Android phone with [Expo Go](https://docs.expo.dev/get-started/start-developing/) for SDK 58. Stop the development server with Ctrl+C. The web and API servers can stay off.
+
+Run `pnpm --filter @sirr/mobile typecheck` to check the application and `pnpm --filter @sirr/mobile test` to export the Android bundle to `apps/mobile/dist`. This is a development scaffold. Device testing and signed packages are separate work.
+
 ## Local development dependencies
 
 The [Docker development guide](docs/deployment/DOCKER_DEVELOPMENT.md) explains how to start PostgreSQL and Mailpit for local development.
