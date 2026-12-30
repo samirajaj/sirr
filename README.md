@@ -42,7 +42,9 @@ pnpm start
 
 Open [العربية](http://127.0.0.1:3000/ar) or [English](http://127.0.0.1:3000/en). Startup checks the API, pages and static files. Both listeners are local. Only the public site and health probe are available. Stop both with Ctrl+C. See the [build and verification guide](docs/deployment/FOUNDATION.md) for alternate ports and one-shot validation.
 
-For a local container build and bilingual smoke check, follow the [foundation Docker guide](docs/deployment/FOUNDATION.md).
+For a local container build and bilingual smoke check, follow the [foundation Docker guide](docs/deployment/FOUNDATION.md#container-build).
+
+The optional [Vercel Services profile](docs/deployment/FOUNDATION.md#vercel-services) serves the site and the public API health check on one domain. The guide lists the production and preview settings.
 
 For development with hot reload, use the same installation.
 

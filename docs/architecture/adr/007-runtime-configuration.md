@@ -11,11 +11,13 @@ Use Next.js standalone Node output with a per-request, noncached GET /api/runtim
 | API | Own business logic, authorization, CORS_ORIGINS, private storage, database connection, SMTP, secrets and verification limits. No database driver or privileged API proxy belongs in the web process. |
 | Database | Run PostgreSQL on its own private endpoint. Only the managed service receives least-privilege credentials and the trust root for verified TLS. Mount private files beside the managed backend. Keep temporary processing separate under [ADR 003](003-temporary-isolation.md). |
 
-For same-origin production set SIRR_PUBLIC_API_URL to the canonical HTTPS web origin. For split deployments supply the public HTTPS API origin and allowlist the exact browser origin at the API. Use [ADR 004](004-browser-sessions.md) for credentialed traffic, CSRF and sockets. A split hosting provider can use same-origin routing through a reverse proxy. Never give the browser an internal container hostname or promote a successful public GET to proof of session compatibility.
+For same-origin routing, set `SIRR_PUBLIC_API_URL=same-origin` or supply the canonical HTTPS web origin. The `same-origin` setting returns an empty `apiBaseUrl` so the browser resolves `/api/v1/health` on its current host. The [Vercel Services profile](../../deployment/FOUNDATION.md#vercel-services) uses this setting by default when `VERCEL=1`. An explicit API origin takes precedence. Other environments retain the loopback default.
+
+For split deployments supply the public HTTPS API origin and allowlist the exact browser origin at the API. Use [ADR 004](004-browser-sessions.md) for credentialed traffic, CSRF and sockets. A split hosting provider can use same-origin routing through a reverse proxy. Never give the browser an internal container hostname or promote a successful public GET to proof of session compatibility.
 
 ## Acceptance procedure
 
-After `pnpm build`, run `node scripts/check-runtime.mjs` to exercise the standalone server three times on loopback. It checks the JSON allowlist and headers for two origins and the redacted error for a malformed value.
+After `pnpm build`, run `node scripts/check-runtime.mjs` on loopback. It checks two independent origin pairs, a redacted error for a malformed value and same-origin routing in production and preview. Each run checks the JSON allowlist, headers and public discovery settings.
 
 1. Build once from a frozen lockfile without environment-specific browser URLs. Record artifact digest. Scan generated client files for synthetic secret markers and build-only endpoint values.
 2. Start the same artifact with two distinct runtime origins in succession. Verify exact allowlisted response keys, no-store, noindex and a browser request to the selected health endpoint. Confirm an invalid setting fails closed without including the input.
