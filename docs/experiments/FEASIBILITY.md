@@ -45,7 +45,19 @@ Build the [managed listener](MANAGED.md), then run `node scripts/spikes/pressure
 | 2 | 420 | 11.42 / 26.60 / 28.82 | 100 | 69.17 / 116.55 / 137.68 | 84,260 |
 | 3 | 420 | 12.46 / 22.46 / 23.09 | 100 | 58.33 / 123.40 / 153.98 | 84,260 |
 
-All 1,260 expected deliveries and 300 receipts matched. The peak is cumulative for a single process containing the driver and listeners. It excludes Docker and PostgreSQL. This short trial uses random payloads, local links and separately timed phases. The [browser group trial](ROOMS.md) covers MLS traffic separately. The [qualification workload](../requirements/QUALITY_TARGETS.md) requires a separate driver, delayed links, sustained concurrent activity, slow peers and three 40-minute runs. That exceeds a one-hour trial. The local listener's 64 connection ceiling also precludes a 400-socket test.
+All 1,260 expected deliveries and 300 receipts matched. The peak is cumulative for a single process containing the driver and listeners. It excludes Docker and PostgreSQL. This short trial uses random payloads, local links and separately timed phases. The [browser group trial](ROOMS.md) covers MLS traffic separately. The [qualification workload](../requirements/QUALITY_TARGETS.md) requires a separate driver, delayed links, sustained concurrent activity, slow peers and three 40-minute runs. That exceeds a one-hour trial. The interactive listener keeps its 64-connection ceiling.
+
+## Separate-process transport trial
+
+On 2026-12-30, run `node --max-old-space-size=384 scripts/spikes/room-capacity.mjs` after the managed build. The driver accepts no destination. It starts its own loopback TLS relay, pins the ephemeral certificate and opens 50 rooms with eight clients each. Only this in-process configuration option raises the test listener's limit to 400. Public services and the interactive app keep their existing limits. The driver rotates senders and checks all seven peers against each random 1 KiB payload for ten rounds.
+
+| Run | Connections | Deliveries | p50 / p95 / p99 delivery ms | Server peak KiB | Driver peak KiB |
+|---|---:|---:|---|---:|---:|
+| 1 | 400 | 3,500 | 153.38 / 322.56 / 424.71 | 84,688 | 112,980 |
+| 2 | 400 | 3,500 | 51.66 / 142.35 / 189.66 | 87,924 | 112,268 |
+| 3 | 400 | 3,500 | 132.66 / 369.74 / 466.18 | 80,516 | 108,920 |
+
+All 10,500 expected deliveries matched. The driver and listener are separate Node processes on one Windows machine. Peak RSS excludes the rest of the host. This measures a short forwarding burst with synthetic admissions. It measures neither relay acceptance time nor MLS throughput. It excludes remote latency, slow receivers, concurrent database and attachment traffic, sustained operation and independent hosts. Keep [#3](https://github.com/samirajaj/sirr/issues/3) open until the qualification workload and device tests are complete.
 
 ## Release disposition
 
