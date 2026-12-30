@@ -49,6 +49,9 @@ for (const file of publicFiles) assert.ok(!excluded.has(file), `Intended source 
 
 const { services, rewrites } = JSON.parse(readFileSync('vercel.json', 'utf8'));
 assert.deepEqual(Object.keys(services).sort(), ['server', 'web']);
+assert.equal(services.server.installCommand, services.web.installCommand,
+  'Both services install into one workspace. Switching layouts invalidates the first service’s file map.');
+assert.ok(services.web.installCommand.includes('--config.node-linker=hoisted'));
 for (const [name, framework] of [['server', 'nestjs'], ['web', 'nextjs']]) {
   const service = services[name];
   assert.equal(service.framework, framework);

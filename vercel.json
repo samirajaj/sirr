@@ -11,7 +11,7 @@
       "root": "apps/server",
       "framework": "nestjs",
       "entrypoint": "src/app.ts",
-      "installCommand": "pnpm install --frozen-lockfile",
+      "installCommand": "pnpm install --frozen-lockfile --config.node-linker=hoisted",
       "buildCommand": "pnpm --filter @sirr/server... run build"
     }
   },
