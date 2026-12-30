@@ -1,6 +1,5 @@
 import 'reflect-metadata';
-import { Controller, Get, Module } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
+import { Controller, Get, Module, type INestApplication } from '@nestjs/common';
 import { createHealthResponse, type HealthResponse } from '@sirr/contracts';
 
 @Controller('health')
@@ -10,13 +9,11 @@ class HealthController {
 }
 
 @Module({ controllers: [HealthController] })
-class AppModule {}
+export class AppModule {}
 
-export async function createApplication(origins: string[] = ['http://localhost:3000', 'http://127.0.0.1:3000']) {
-  const app = await NestFactory.create(AppModule, { logger: ['error', 'warn', 'log'] });
+export function configureApplication(app: INestApplication, origins: string[]) {
   app.setGlobalPrefix('api/v1');
   app.getHttpAdapter().getInstance().disable('x-powered-by');
   app.enableCors({ origin: origins, credentials: false, methods: ['GET', 'HEAD'] });
   app.enableShutdownHooks();
-  return app;
 }
