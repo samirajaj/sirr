@@ -61,7 +61,7 @@ The [local room walkthrough](docs/experiments/ROOMS.md#interactive-room) uses a 
 
 ## Try managed accounts locally
 
-The [account walkthrough](docs/experiments/ACCOUNTS.md) covers administrator setup with WebAuthn, provisioning, mandatory first-login password changes and access revocation. It uses disposable accounts and a local PostgreSQL instance. The automated test uses a virtual authenticator.
+The [account walkthrough](docs/experiments/ACCOUNTS.md) covers administrator setup with WebAuthn, provisioning, device verification and revocation. Compare the code in two separate browser profiles, then exchange text and short voice messages. This trial uses disposable accounts, a local PostgreSQL instance and fresh keys for each pairing. The automated test uses a virtual authenticator and simulated microphones.
 
 ## Mobile starter
 

@@ -10,9 +10,9 @@
     "start": "node scripts/start-preview.mjs",
     "mobile": "pnpm --filter @sirr/mobile start",
     "rooms:local": "pnpm --filter @sirr/server... --filter @sirr/i18n build && node scripts/spikes/room-app.mjs",
-    "accounts:local": "pnpm --filter @sirr/server... build && node scripts/spikes/accounts/server.mjs",
+    "accounts:local": "pnpm --filter @sirr/server... --filter @sirr/i18n build && node scripts/spikes/accounts/server.mjs",
     "typecheck": "cross-env TURBO_TELEMETRY_DISABLED=1 turbo run typecheck",
-    "test": "node --test scripts/github/bootstrap.test.mjs scripts/github/check-settings.test.mjs && cross-env TURBO_TELEMETRY_DISABLED=1 turbo run test",
+    "test": "node --test scripts/github/bootstrap.test.mjs scripts/github/check-settings.test.mjs scripts/spikes/accounts/pairing.test.mjs && cross-env TURBO_TELEMETRY_DISABLED=1 turbo run test",
     "check:repository": "node scripts/check-repository.mjs"
   },
   "devDependencies": {
