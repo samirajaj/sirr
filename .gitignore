@@ -173,6 +173,7 @@ vite.config.ts.timestamp-*
 # Local assistant, editor and operating-system state
 /.codex/
 /.local/
+.vercel/
 /.artifacts/
 .idea/
 .vscode/*

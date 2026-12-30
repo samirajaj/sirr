@@ -26,6 +26,8 @@ export function isHealthResponse(value: unknown): value is HealthResponse {
 }
 
 export function createPublicRuntimeConfig(apiBaseUrl = 'http://localhost:3001'): PublicRuntimeConfig {
+  // An empty base keeps /api/v1 requests on the origin that served the page.
+  if (apiBaseUrl === 'same-origin') return { appName: 'Sirr', apiBaseUrl: '', stage: 'foundation' };
   const url = URL.parse(apiBaseUrl);
   const originOnly = /^https?:\/\/[^\s\\/@?#]+\/?$/i;
   if (!url || !originOnly.test(apiBaseUrl) ||

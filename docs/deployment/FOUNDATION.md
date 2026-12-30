@@ -27,6 +27,35 @@ When publishing the first signed Android build, include its version, release not
 
 The server connection check is under self-hosting. Opening the landing page or the illustrative chat does not contact the API.
 
+## Vercel Services
+
+Import `samirajaj/sirr` from `main` as one [Services project](https://vercel.com/docs/services). Use the project name `sirr-website`, root `./`, Services preset and Node.js 24.x. Leave dashboard command and output overrides off. Check that [vercel.json](../../vercel.json) lists only `web` (Next.js) and `server` (NestJS). The root Dockerfile belongs to the separate container workflow. Each service builds its own workspace dependencies.
+
+[Routing](https://vercel.com/docs/services/routing) sends `/api/v1/*` to NestJS with the prefix intact. Next.js handles everything else, including `/api/runtime`. The browser requests the health endpoint directly on the current host. There is no server-to-server call that needs a private binding.
+
+Use the following project environment variables. Keep [system variables](https://vercel.com/docs/environment-variables/system-environment-variables) enabled so Vercel supplies `VERCEL=1` automatically.
+
+| Variable | Value | Environments |
+|---|---|---|
+| `ENABLE_EXPERIMENTAL_COREPACK` | `1` | Production and Preview, for the [pinned pnpm version](https://vercel.com/docs/package-managers) |
+| `SIRR_PUBLIC_SITE_URL` | `https://sirr-website.vercel.app` | Production only, if assigned to this project |
+
+Confirm the domain in the project settings. If the assigned domain differs, use its HTTPS origin and redeploy. Leave the site URL unset in Preview to keep the sitemap empty and request `noindex`. Leave `SIRR_PUBLIC_API_URL`, `CORS_ORIGINS`, `PORT` and `HOST` unset. Do not import the entire `.env.example`. PostgreSQL, Mailpit and private credentials are unnecessary for the public site and health check.
+
+To check routing locally with the [Vercel CLI](https://vercel.com/docs/cli/dev) in a clean checkout, run the following from the repository root. Local mode uses no linked project settings.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm --filter @sirr/contracts --filter @sirr/i18n run build
+vercel dev --local --listen 127.0.0.1:3732
+```
+
+Check the local origin and repeat on the assigned domain after deployment.
+
+- Open `/ar` and `/en`. Test the connection on `/ar/self-hosting` or `/en/self-hosting`.
+- Expect an empty `apiBaseUrl` at `/api/runtime` and `status` equal to `ok` at `/api/v1/health`. Both capability flags remain false.
+- Check `/robots.txt`, `/sitemap.xml` and the canonical links against the [public discovery rules](#public-discovery).
+
 ## Container build
 
 Use the repository root with Docker Compose and Linux containers. The build installs the pinned workspace package manager, checks the frozen lockfile and builds both TypeScript services. The web image contains standalone Next.js and static assets. The API image contains the compiled server and production dependencies. Both run as the unprivileged Node user. Database and mail credentials have no role in this preview.

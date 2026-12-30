@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createApplication } from '../src/app.js';
+import { NestFactory } from '@nestjs/core';
+import { AppModule, configureApplication } from '../src/app.js';
 
 test('real HTTP liveness, CORS and absent feature routes are truthful', async () => {
-  const app = await createApplication(['http://localhost:3000']);
+  const app = await NestFactory.create(AppModule, { logger: false });
+  configureApplication(app, ['http://localhost:3000']);
   try {
     await app.listen(0, '127.0.0.1');
     const base = await app.getUrl();

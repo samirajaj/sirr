@@ -38,14 +38,29 @@ for (const match of prd.matchAll(/^\|\s*((?:TMP|ABU|MSG|MED|ADM|WEB|MOB|DEP)-\d+
   assert.ok(new RegExp(`^\\|\\s*${match[1]}\\s*\\|\\s*${match[2]}\\s*\\|`, 'm').test(srs), `Priority changed: ${match[1]}`);
 }
 
-const ignored = ['.env', 'apps/web/.env.production', 'docs/context/private-notes.md', 'docs/context/local-review.md', 'secrets/admin.key', 'backups/prod.dump', 'data/postgres/PG_VERSION', 'uploads/user.pdf', '.codex/config.toml', '.aws/credentials', 'android/release.keystore', 'apps/web/node_modules/package/index.js', 'playwright-report/index.html', 'compose.override.yml'];
-const publicFiles = ['.env.example', 'compose.dev.yml', '.dockerignore', '.github/ISSUE_TEMPLATE/story.yml', '.github/workflows/tooling.yml', 'docs/requirements/PRD.md', 'docs/architecture/SAD.md', 'docs/planning/DECISIONS.md', 'apps/server/migrations/001-init.sql', 'pnpm-lock.yaml', 'AGENTS.md', 'tests/fixtures/synthetic-message.json'];
+const ignored = ['.env', 'apps/web/.env.production', 'docs/context/private-notes.md', 'docs/context/local-review.md', 'secrets/admin.key', 'backups/prod.dump', 'data/postgres/PG_VERSION', 'uploads/user.pdf', '.codex/config.toml', '.aws/credentials', 'android/release.keystore', 'apps/web/node_modules/package/index.js', 'playwright-report/index.html', 'compose.override.yml', '.vercel/project.json', 'apps/web/.vercel/output/config.json'];
+const publicFiles = ['.env.example', 'compose.dev.yml', '.dockerignore', '.github/ISSUE_TEMPLATE/story.yml', '.github/workflows/tooling.yml', 'docs/requirements/PRD.md', 'docs/architecture/SAD.md', 'docs/planning/DECISIONS.md', 'apps/server/migrations/001-init.sql', 'pnpm-lock.yaml', 'AGENTS.md', 'tests/fixtures/synthetic-message.json', 'vercel.json'];
 const candidates = [...ignored, ...publicFiles];
 const check = spawnSync('git', ['check-ignore', '--no-index', '--stdin', '-z'], { input: `${candidates.join('\0')}\0`, encoding: 'utf8' });
 assert.ok(check.status === 0 || check.status === 1, check.stderr);
 const excluded = new Set(check.stdout.split('\0').filter(Boolean));
 for (const file of ignored) assert.ok(excluded.has(file), `Sensitive/generated path not ignored: ${file}`);
 for (const file of publicFiles) assert.ok(!excluded.has(file), `Intended source file ignored: ${file}`);
+
+const { services, rewrites } = JSON.parse(readFileSync('vercel.json', 'utf8'));
+assert.deepEqual(Object.keys(services).sort(), ['server', 'web']);
+for (const [name, framework] of [['server', 'nestjs'], ['web', 'nextjs']]) {
+  const service = services[name];
+  assert.equal(service.framework, framework);
+  assert.equal(service.root, 'apps/' + name);
+  const pkg = JSON.parse(readFileSync(service.root + '/package.json', 'utf8'));
+  assert.ok(service.buildCommand.includes(pkg.name + '...'), 'Build the workspace dependencies of ' + name);
+}
+assert.ok(existsSync(path.join(services.server.root, services.server.entrypoint)));
+assert.deepEqual(rewrites, [
+  { source: '/api/v1/(.*)', destination: { service: 'server' } },
+  { source: '/(.*)', destination: { service: 'web' } },
+], 'Only versioned API requests go to NestJS. Next.js serves /api/runtime and all other paths.');
 
 const manifest = JSON.parse(readFileSync('docs/planning/github-project.json', 'utf8'));
 const labels = new Set(manifest.labels.map(label => label.name));
