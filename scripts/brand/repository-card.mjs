@@ -8,13 +8,10 @@ export function repositoryCard() {
     <circle cx="1136" cy="274" r="488" fill="#E9EDFF"/>
     <circle cx="1136" cy="274" r="388" fill="#D9E1FF"/>
     <circle cx="1136" cy="274" r="288" fill="#C7D3FF"/>
-    ${place(88, 78, 0.54, wordmark)}
-    <g font-family="Geist" fill="${palette.base}">
-      <g font-size="80" font-weight="700" letter-spacing="-3">
-        <text x="84" y="316">Self-hosted</text>
-        <text x="84" y="401">messaging.</text>
-      </g>
-      <text x="88" y="536" font-size="31" fill="#48516B">Open source · In development</text>
+    ${place(88, 151, 0.54, wordmark)}
+    <g font-family="Geist" fill="${palette.base}" font-size="80" font-weight="700" letter-spacing="-3">
+      <text x="84" y="389">Self-hosted</text>
+      <text x="84" y="474">messaging.</text>
     </g>
     <path fill="${palette.card}" d="M802 124h212a73 73 0 0 1 73 73v45a73 73 0 0 1-73 73H846l-66 48v-51a74 74 0 0 1-51-70v-45a73 73 0 0 1 73-73Z"/>
     <path d="M801 199h187M801 239h109" fill="none" stroke="${palette.accent}" stroke-width="19" stroke-linecap="round"/>
