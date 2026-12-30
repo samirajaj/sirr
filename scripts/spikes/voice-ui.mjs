@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
+import { publicAssets, assetLoaders } from './public-assets.mjs';
 
 // Use the isolated test dependencies documented in docs/experiments/BROWSER_MEDIA.md.
 const require = createRequire(resolve('.local/sirr-m0/package.json'));
@@ -33,6 +34,7 @@ const bundle = await require('esbuild').build({
     `,
   },
   jsx: 'automatic', write: false, bundle: true, outdir: 'unused',
+  plugins: [publicAssets], loader: assetLoaders,
   nodePaths: [resolve('.local/sirr-m0/node_modules')],
   external: ['@hpke/chacha20poly1305', '@hpke/dhkem-x448', '@hpke/ml-kem', '@hpke/hybridkem-x-wing',
     '@noble/ciphers/*', '@noble/post-quantum/*', 'node:crypto'],

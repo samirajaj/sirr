@@ -3,6 +3,7 @@ import { fork } from 'node:child_process';
 import { once } from 'node:events';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
+import { publicAssets, assetLoaders } from './public-assets.mjs';
 import { withProject } from '../docker/probe.mjs';
 import { listenForCreation } from '../../apps/server/dist/temporary/http.js';
 import { TemporaryRooms } from '../../apps/server/dist/temporary/rooms.js';
@@ -32,6 +33,7 @@ if (process.send) {
       window.mount = locale => root.render(<RoomCreator key={locale} locale={locale} />);
     ` },
     jsx: 'automatic', write: false, bundle: true, outdir: 'unused',
+    plugins: [publicAssets], loader: assetLoaders,
     define: { 'process.env.NODE_ENV': '"production"' },
   });
   const output = ext => bundle.outputFiles.find(file => file.path.endsWith(ext)).text;
