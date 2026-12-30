@@ -36,7 +36,7 @@ const brand = [
   ['/favicon.svg', /image\/svg/], ['/favicon.ico', /image\/(x-icon|vnd.microsoft.icon)/],
   ...['apple-touch-icon', 'icon-192', 'icon-512', 'favicon-16', 'favicon-32', 'favicon-48', 'brand/share-en', 'brand/share-ar']
     .map(name => ['/' + name + '.png', /image\/png/]),
-  ...['horizontal', 'horizontal-dark', 'symbol'].map(name => ['/brand/' + name + '.svg', /image\/svg/]),
+  ...['ar', 'en', 'ar-dark', 'en-dark', 'symbol'].map(name => ['/brand/' + name + '.svg', /image\/svg/]),
   ...['geist-latin-wght', 'geist-mono-latin-wght', ...[400, 600, 700].map(weight => 'ibm-plex-sans-arabic-arabic-' + weight)]
     .map(name => ['/fonts/' + name + '.woff2', /font\/woff2/]),
 ];
@@ -45,9 +45,12 @@ for (const [file, type] of brand) {
   assert.match(response.headers.get('content-type'), type, file);
   assert.ok((await response.arrayBuffer()).byteLength > 0, file);
 }
-const manifest = await (await request(web + '/site.webmanifest')).json();
-assert.equal(manifest.name, 'Sirr | سرّ');
-assert.equal(manifest.icons.length, 2);
+for (const [file, lang, name] of [['site', 'en', 'sirr'], ['site-ar', 'ar', 'سرّ']]) {
+  const manifest = await (await request(web + '/' + file + '.webmanifest')).json();
+  assert.equal(manifest.name, name);
+  assert.equal(manifest.start_url, '/' + lang);
+  assert.equal(manifest.icons.length, 2);
+}
 const health = await request(api + '/api/v1/health', { Origin: web });
 assert.equal(health.headers.get('access-control-allow-origin'), web);
 assert.deepEqual((await health.json()).capabilities, { messaging: false, endToEndEncryption: false });
