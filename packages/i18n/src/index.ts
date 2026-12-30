@@ -11,83 +11,253 @@ export const direction = (locale: Locale) => locale === 'ar' ? 'rtl' : 'ltr';
 
 interface PageCopy { title: string; intro: string; points: readonly string[] }
 export interface Dictionary {
+  name: string;
   meta: { title: string; description: string };
   faq: { title: string; items: readonly { question: string; answer: string }[] };
-  nav: { modes: string; development: string; security: string; source: string; language: string; theme: string; skip: string; home: string };
-  hero: { badge: string; first: string; second: string; description: string; primary: string; secondary: string; note: string };
-  modes: { eyebrow: string; title: string; intro: string; planned: string; ephemeral: PageCopy; managed: PageCopy };
-  principles: { title: string; items: readonly { title: string; text: string }[] };
-  progress: { eyebrow: string; title: string; text: string; now: string; next: string; later: string; current: string; nextTitle: string; laterTitle: string; project: string };
+  nav: { modes: string; android: string; privacy: string; faq: string; source: string; language: string; theme: string; skip: string; home: string };
+  hero: { shareAlt: string; first: string; second: string; description: string; primary: string; secondary: string; note: string };
+  example: { caption: string; room: string; people: string; remaining: string; expires: string; messages: readonly { from: string; text: string }[] };
+  modes: { title: string; ephemeral: string; group: string; managed: string; individual: string; more: string };
+  android: { title: string; status: string; action: string };
+  developer: { title: string; text: string; guide: string; hosting: string; checks: string };
   health: { title: string; text: string; button: string; idle: string; checking: string; online: string; offline: string; caution: string };
-  footer: { text: string; license: string; copyright: string };
+  footer: { product: string; project: string; legal: string; text: string; license: string; links: Record<Section, string> };
   pages: Record<Section, PageCopy>;
 }
 
 const en: Dictionary = {
-  meta: { title: 'Sirr | Open-source, self-hosted messaging', description: 'Explore Sirr, an open-source messaging project in Arabic and English. Temporary rooms and private conversations with an administrator are in development.' },
-  nav: { modes: 'Conversations', development: 'Development', security: 'Security', source: 'GitHub', language: 'العربية', theme: 'Dark mode', skip: 'Skip to content', home: 'Home' },
-  hero: { badge: 'In development', first: 'Temporary and private', second: 'conversations, with ease.', description: 'Sirr is an open-source messaging project you can host yourself. We’re building temporary rooms for groups and private conversations with an administrator.', primary: 'Explore conversations', secondary: 'Track progress', note: 'Messaging is not available in this preview.' },
-  faq: { title: 'FAQs', items: [
-    { question: 'What is Sirr?', answer: 'Sirr is an open-source messaging project designed for self-hosting. Its public preview is available in English and Arabic.' },
-    { question: 'Can I send messages with Sirr today?', answer: 'No. You can explore the public website, check the API status and run the mobile starter. Messaging and end-to-end encryption are still under review.' },
-    { question: 'How long will a temporary conversation last?', answer: 'The planned rooms will close at a time set by the owner or when the owner ends the room. They are designed to keep no lasting message history. Recipients can still save their own copies.' },
-    { question: 'Who will receive messages in a managed conversation?', answer: 'The administrator will be the other participant. Each provisioned user will have a separate conversation with that administrator.' },
-    { question: 'Is there an Android or iOS download?', answer: 'There is a React Native starter in the source repository. No signed mobile release is available yet.' },
-  ] },
-  modes: {
-    eyebrow: 'Conversations', title: 'Two ways to talk', intro: 'A group room that expires, or a conversation you can return to.', planned: 'Planned',
-    ephemeral: { title: 'Temporary rooms', intro: 'Private group text rooms, shared by invitation, without a permanent account.', points: ['Text only, with a lifetime you choose', 'A separate owner capability to end the room', 'No durable history, offline delivery or replay'] },
-    managed: { title: 'Managed conversations', intro: 'Each account will have one private conversation with the administrator.', points: ['Accounts created by the administrator', 'Text, direct voice recording and private media', 'Encrypted history, subject to a reviewed key design'] },
+  name: 'sirr',
+  meta: {
+    title: 'sirr | Private conversations on your terms',
+    description: 'Explore how sirr will let you invite a group into a temporary room, choose when it closes and keep ongoing conversations separate.',
   },
-  principles: { title: 'Control is part of the design.', items: [
-    { title: 'Your infrastructure', text: 'Run a portable backend, database and private storage. No mandatory BaaS or paid service.' },
-    { title: 'Both languages, from day one', text: 'Arabic and English are built into the foundation, including right-to-left layouts.' },
-    { title: 'Clear promises', text: 'We publish decisions and limitations. A privacy goal is never presented as a tested capability.' },
+  nav: {
+    modes: 'How it works', android: 'Android', privacy: 'Privacy', faq: 'FAQ', source: 'GitHub',
+    language: 'العربية', theme: 'Dark mode', skip: 'Skip to content', home: 'Home',
+  },
+  hero: {
+    shareAlt: 'sirr · Temporary and private conversations, with ease. Open-source messaging in development.',
+    first: 'You decide when', second: 'the chat ends.',
+    description: 'Invite a group with a link. Set a time for the room to close, or end it as soon as you’re done. Guests won’t need an account.',
+    primary: 'How it works', secondary: 'Android app',
+    note: 'Messaging is still in development.',
+  },
+  example: {
+    caption: 'A preview of a temporary room', room: 'Book club', people: '3 members',
+    remaining: '18 min left', expires: 'Room closes at 5:00 PM',
+    messages: [
+      { from: 'Maya', text: 'Where are we meeting?' },
+      { from: 'You', text: 'In the library garden at five.' },
+      { from: 'Adam', text: 'I’ll bring the books.' },
+    ],
+  },
+  modes: {
+    title: 'What happens after you leave?',
+    ephemeral: 'A room for the moment',
+    group: 'Planning a meetup? Share one invitation with the group. Once the room closes, there’s no message history to reopen.',
+    managed: 'A conversation you can return to',
+    individual: 'For ongoing support, each person gets a separate conversation with the service administrator. Both can return to their shared history.',
+    more: 'Compare the two conversations',
+  },
+  android: {
+    title: 'sirr for Android',
+    status: 'The first Android release is in development. The signed app and its release notes will be available on GitHub.',
+    action: 'View releases on GitHub',
+  },
+  developer: {
+    title: 'Build with us',
+    text: 'The source is open. Explore how rooms work, review the design decisions or run the site on your own server.',
+    guide: 'Read the setup guide', hosting: 'Self-hosting', checks: 'Check your server',
+  },
+  faq: { title: 'Frequently asked questions', items: [
+    { question: 'Can I use sirr today?', answer: 'The website shows how the conversations will work. Messaging and the Android app are still in development.' },
+    { question: 'Will guests need an account?', answer: 'For a temporary room, guests will join through an invitation link. Ongoing conversations will require an account created by the service administrator.' },
+    { question: 'What happens when a room closes?', answer: 'The room will stop accepting messages and its history won’t be available to reopen. Anyone in the room can still keep a copy of what they saw.' },
+    { question: 'Who will read my one-to-one messages?', answer: 'The service administrator is the other person in this conversation. Other users will each have a separate conversation with that administrator.' },
+    { question: 'Can I run sirr on my own server?', answer: 'You can run this website and its server locally from the public repository. Hosting a live messaging service will require further testing and security review.' },
   ] },
-  progress: { eyebrow: 'Built in the open', title: 'Where the project stands', text: 'The bilingual site and mobile starter are available for review. The messaging protocol and device recovery process still need independent review.', now: 'Now', next: 'Next', later: 'Then', current: 'Web and mobile previews', nextTitle: 'Device and protocol review', laterTitle: 'Temporary and managed messaging', project: 'See the development board' },
-  health: { title: 'Is the backend running?', text: 'Check this instance’s public liveness endpoint. Nothing is sent except a health request.', button: 'Check backend', idle: 'Not checked', checking: 'Checking…', online: 'Backend reachable', offline: 'Backend unavailable', caution: 'A successful check confirms API liveness only. It does not validate encryption, storage or authentication.' },
-  footer: { text: 'Open-source messaging in development.', license: 'AGPL v3', copyright: 'Sirr · An independent open-source project' },
+  health: {
+    title: 'Server connection', text: 'Send a single request to the configured API to see whether it responds.',
+    button: 'Check connection', idle: 'Ready to check', checking: 'Checking…', online: 'Server reachable', offline: 'Server unavailable',
+    caution: 'This check only confirms that the server responds. Messaging and encryption are still under review.',
+  },
+  footer: {
+    product: 'Product', project: 'Developers', legal: 'Policies', text: 'Open-source messaging', license: 'AGPL v3',
+    links: { features: 'Conversations', security: 'Security', privacy: 'Privacy', 'self-hosting': 'Self-hosting', download: 'Android', terms: 'Terms' },
+  },
   pages: {
-    features: { title: 'Planned features', intro: 'The messaging features below are planned. This foundation preview does not send, encrypt or store conversations.', points: ['Temporary invitation-only text rooms with explicit expiry and owner termination.', 'Persistent administrator-to-user conversations with direct voice and private attachments.', 'Arabic/English interfaces and a portable, self-hostable deployment.'] },
-    security: { title: 'Security starts with honest boundaries.', intro: 'Sirr has no released secure messaging capability yet. End-to-end encryption is a design target, not a completed or audited feature.', points: ['Protocol selection, key authentication, device enrollment and recovery are still under review.', 'Recipients can copy content. A compromised device or a host serving malicious client code can undermine privacy.', 'Do not publish private vulnerability details in issues. Read SECURITY.md in the repository for the current reporting posture.'] },
-    privacy: { title: 'Privacy, described plainly.', intro: 'This preview has no chat, registration, analytics or third-party font requests. The color theme preference is stored locally in your browser.', points: ['The optional health check contacts this instance’s configured backend; its operator can observe connection metadata.', 'Temporary rooms are intended to avoid durable content storage. The implementation and operating-system boundaries still need validation.', 'Managed conversations will retain content and make the administrator’s role as recipient explicit. A complete retention policy is still being specified.'] },
-    'self-hosting': { title: 'Built to run on your infrastructure.', intro: 'The repository now contains a web/API foundation and local Docker definitions. Production deployment is not qualified yet.', points: ['Start with the repository’s local development guide and use synthetic data.', 'Public endpoints are runtime configuration; credentials belong only in private server configuration.', 'TLS, authentication, isolation and backup/restore qualification remain release gates.'] },
-    download: { title: 'App releases will appear here.', intro: 'There is no Android, iOS or installable messaging release yet. Developers can run the web preview and React Native starter from source.', points: ['Android is planned after the web MVP, with signed APKs and checksums on GitHub Releases.', 'iOS distribution is subject to signing and feasibility decisions.', 'Follow the public development board for actual progress; no release date is promised.'] },
-    terms: { title: 'Service terms are not published yet.', intro: 'Sirr is currently development software, not an operating public messaging service.', points: ['The repository contains the project’s existing AGPL v3 license.', 'An operator must publish appropriate service, privacy and retention information before inviting users to a deployed service.', 'The current documentation describes requirements and limitations; it is not evidence of a security audit.'] },
+    features: {
+      title: 'How conversations work',
+      intro: 'Choose a temporary room to coordinate with a group, or an ongoing conversation to stay in touch with the person running the service. Both are in development.',
+      points: [
+        'A temporary room starts with a link. The person who creates it sets a closing time and can close it earlier for everyone.',
+        'Temporary rooms are designed for live text. Guests who are offline will miss messages sent while they’re away.',
+        'An ongoing conversation is between one account holder and the service administrator. The plan includes message history, voice notes and attachments.',
+      ],
+    },
+    security: {
+      title: 'Security and its limits',
+      intro: 'Messaging is still in development. End-to-end encryption is a design goal that needs independent review before release.',
+      points: [
+        'The team is reviewing how people will confirm identities, add devices and recover access.',
+        'Participants can copy or record messages. Anyone with access to an unlocked device may be able to read them.',
+        'Use the private reporting instructions in the security policy to report a vulnerability. Keep sensitive details out of public issues.',
+      ],
+    },
+    privacy: {
+      title: 'What stays after a conversation?',
+      intro: 'The answer depends on the kind of conversation. This website explains the design. It does not accept messages or account registrations.',
+      points: [
+        'A temporary room is designed to close without a lasting chat history. Closing a room cannot remove copies that participants made themselves.',
+        'An ongoing conversation will keep a history for the account holder and the administrator. Retention periods will be published before launch.',
+        'This site uses local fonts and no analytics. Your display preference stays in your browser. An optional connection check on the self-hosting page contacts the configured server.',
+      ],
+    },
+    'self-hosting': {
+      title: 'Run the website yourself',
+      intro: 'The repository contains the public website and a small API. You can run both locally today while the messaging service is being developed.',
+      points: [
+        'Start with the setup guide and use test data. The local build binds to the loopback interface.',
+        'Set the public website and API origins when starting the services. Keep credentials on the server.',
+        'Before hosting private conversations, the project needs independent security review and tested backup and recovery procedures.',
+      ],
+    },
+    download: {
+      title: 'sirr for Android',
+      intro: 'The Android app is in development. There is no APK available to install yet.',
+      points: [
+        'The first signed Android package will be published on the project’s GitHub Releases page.',
+        'Each release will include a version number, a summary of changes and a checksum to verify the downloaded file.',
+        'Use the official releases page to find the latest version. Avoid installers shared by third parties.',
+      ],
+    },
+    terms: {
+      title: 'Using this website',
+      intro: 'This website introduces an open-source project. There is no active messaging service or account registration.',
+      points: [
+        'The source code is published under the GNU Affero General Public License v3.',
+        'Service terms and retention periods will be published before messaging opens to users.',
+        'If you plan to run a separate instance, you will be responsible for telling your users who operates it and how their information is handled.',
+      ],
+    },
   },
 };
 
 const ar: Dictionary = {
-  meta: { title: 'سرّ | مشروع مراسلة مفتوح المصدر للاستضافة الذاتية', description: 'تعرّف على سرّ، مشروع مراسلة بالعربية والإنجليزية يمكنك استضافته بنفسك. نطوّر غرفًا جماعية مؤقتة ومحادثات خاصة مع مسؤول الخدمة.' },
-  nav: { modes: 'المحادثات', development: 'التطوير', security: 'الأمان', source: 'GitHub', language: 'English', theme: 'المظهر الداكن', skip: 'انتقل إلى المحتوى', home: 'الرئيسية' },
-  hero: { badge: 'قيد التطوير', first: 'محادثات آمنة ومؤقتة', second: 'بسهولة وخصوصية.', description: 'سرّ مشروع مراسلة مفتوح المصدر يمكنك استضافته بنفسك. نطوّر غرفًا مؤقتة للمجموعات ومحادثات خاصة مع مسؤول الخدمة.', primary: 'استكشف المحادثات', secondary: 'تابع التطوير', note: 'المراسلة غير متاحة في هذه المعاينة.' },
-  faq: { title: 'أسئلة شائعة', items: [
-    { question: 'ما هو سرّ؟', answer: 'سرّ مشروع مراسلة مفتوح المصدر مصمّم للاستضافة الذاتية. يمكنك تصفّح الموقع التعريفي بالعربية والإنجليزية.' },
-    { question: 'هل يمكنني إرسال رسائل عبر سرّ الآن؟', answer: 'لا. يمكنك استكشاف الموقع وفحص حالة الخادم وتشغيل النسخة الأولية للموبايل. ما زالت المراسلة والتشفير بين الأطراف قيد المراجعة.' },
-    { question: 'كم تدوم المحادثة المؤقتة؟', answer: 'في التصميم المخطط له، تُغلق الغرفة عند انتهاء المدة التي يحددها المالك أو عندما ينهيها بنفسه. صُممت الغرف دون سجل رسائل دائم، وقد يحتفظ المشاركون بنسخهم الخاصة.' },
-    { question: 'من يتلقى رسائلي في المحادثة المُدارة؟', answer: 'سيكون مسؤول الخدمة هو الطرف الآخر في المحادثة. لكل مستخدم ينشئ له المسؤول حسابًا محادثة منفصلة معه.' },
-    { question: 'هل يمكن تحميل التطبيق على Android أو iOS؟', answer: 'تتوفر شيفرة أولية للتطبيق باستخدام React Native في مستودع المشروع. لا يوجد إصدار موقّع للتثبيت حتى الآن.' },
-  ] },
-  modes: {
-    eyebrow: 'المحادثات', title: 'طريقتان للمحادثة', intro: 'غرفة جماعية تنتهي في موعدها، أو محادثة خاصة يمكنك العودة إليها.', planned: 'قيد التخطيط',
-    ephemeral: { title: 'غرف مؤقتة', intro: 'غرف نصية جماعية خاصة، تشاركها بدعوة، دون حساب دائم.', points: ['نصوص فقط، ولمدة تختارها', 'صلاحية منفصلة للمالك لإنهاء الغرفة', 'لا سجل دائم، ولا تسليم للرسائل أثناء غيابك'] },
-    managed: { title: 'محادثات مُدارة', intro: 'ستكون لكل مستخدم محادثة خاصة واحدة مع مسؤول الخدمة.', points: ['حسابات ينشئها المدير حصراً', 'نصوص وتسجيل صوتي مباشر ووسائط خاصة', 'سجل مشفّر بعد مراجعة آلية إدارة المفاتيح'] },
+  name: 'سرّ',
+  meta: {
+    title: 'سرّ | محادثات خاصة تحدّد أنت مدّتها',
+    description: 'تعرّف على فكرة سرّ. ادعُ مجموعتك إلى غرفة مؤقتة وحدّد موعد إغلاقها، أو تابع حوارًا خاصًا مع مسؤول الخدمة.',
   },
-  principles: { title: 'التحكّم جزء من التصميم.', items: [
-    { title: 'استضف سرّ بنفسك', text: 'شغّل الخادم وقاعدة البيانات والتخزين الخاص على بنيتك التحتية دون اشتراك مدفوع إلزامي.' },
-    { title: 'لغتان من البداية', text: 'العربية والإنجليزية ضمن الأساس، بما فيه اتجاه العرض من اليمين إلى اليسار.' },
-    { title: 'وعود واضحة', text: 'ننشر القرارات والحدود. لا نقدّم هدفاً للخصوصية على أنه ميزة مختبرة.' },
+  nav: {
+    modes: 'كيف يعمل؟', android: 'أندرويد', privacy: 'الخصوصية', faq: 'أسئلة شائعة', source: 'GitHub',
+    language: 'English', theme: 'المظهر الداكن', skip: 'انتقل إلى المحتوى', home: 'الرئيسية',
+  },
+  hero: {
+    shareAlt: 'سرّ · محادثات آمنة ومؤقتة بسهولة وخصوصية. مشروع مراسلة مفتوح المصدر قيد التطوير.',
+    first: 'أنت تحدّد متى', second: 'تنتهي المحادثة.',
+    description: 'ادعُ مجموعتك برابط، وحدّد وقتًا لإغلاق الغرفة أو أغلقها بنفسك عند انتهاء الحديث. لن يحتاج ضيوفك إلى إنشاء حساب.',
+    primary: 'كيف يعمل سرّ؟', secondary: 'تطبيق أندرويد',
+    note: 'ما زلنا نطوّر خدمة المراسلة على الويب وتطبيق أندرويد.',
+  },
+  example: {
+    caption: 'تصوّر لغرفة مؤقتة', room: 'نادي القراءة', people: '٣ مشاركين',
+    remaining: 'تبقّت ١٨ دقيقة', expires: 'تُغلق الغرفة الساعة الخامسة',
+    messages: [
+      { from: 'مايا', text: 'أين نلتقي اليوم؟' },
+      { from: 'أنت', text: 'في حديقة المكتبة عند الخامسة.' },
+      { from: 'آدم', text: 'سأحضر الكتب معي.' },
+    ],
+  },
+  modes: {
+    title: 'ماذا يحدث بعد انتهاء الحديث؟',
+    ephemeral: 'غرفة لوقت محدّد',
+    group: 'تخطّط للقاء مع أصدقائك؟ يكفي رابط واحد لجمعهم في غرفة. عند إغلاقها تنتهي المحادثة، ولا يبقى سجلّ يمكن الرجوع إليه.',
+    managed: 'حوار يمكنك متابعته لاحقًا',
+    individual: 'عندما تحتاج إلى متابعة طلب مع مسؤول الخدمة، يمكنكما العودة إلى سجلّ محادثتكما الخاصة وإكمال الحديث من حيث توقّفتما.',
+    more: 'تعرّف على الفرق بين المحادثتين',
+  },
+  android: {
+    title: 'سرّ لأندرويد',
+    status: 'نعمل على الإصدار الأول من التطبيق. سننشر النسخة الموقّعة وتفاصيل الإصدار على GitHub.',
+    action: 'تصفّح الإصدارات على GitHub',
+  },
+  developer: {
+    title: 'شارك في تطوير سرّ',
+    text: 'الشيفرة مفتوحة المصدر. اطّلع على تصميم الغرف، وناقش القرارات التقنية، أو شغّل الموقع على خادمك.',
+    guide: 'اقرأ دليل التشغيل', hosting: 'الاستضافة الذاتية', checks: 'فحص اتصال الخادم',
+  },
+  faq: { title: 'أسئلة شائعة', items: [
+    { question: 'هل يمكنني استخدام سرّ الآن؟', answer: 'يمكنك استكشاف طريقة عمل المحادثات هنا. ما زلنا نطوّر خدمة المراسلة وتطبيق أندرويد.' },
+    { question: 'هل يحتاج الضيوف إلى حساب؟', answer: 'سينضمّ الضيوف إلى الغرفة المؤقتة برابط دعوة. أمّا المحادثة المستمرة مع مسؤول الخدمة فتتطلّب حسابًا ينشئه المسؤول.' },
+    { question: 'ماذا يحدث للرسائل عند إغلاق الغرفة؟', answer: 'سيتوقّف تبادل الرسائل، ولن تتمكّن من فتح سجلّ الغرفة مجددًا. قد يحتفظ المشاركون بنسخ من الرسائل التي اطّلعوا عليها.' },
+    { question: 'من يقرأ رسائلي في المحادثة الفردية؟', answer: 'مسؤول الخدمة هو الطرف الآخر في هذه المحادثة. لكل مستخدم محادثة منفصلة معه.' },
+    { question: 'هل يمكنني تشغيل سرّ على خادمي؟', answer: 'يمكنك تشغيل الموقع وخادمه محليًا من الشيفرة المنشورة. نحتاج إلى مزيد من الاختبارات والمراجعة الأمنية قبل إتاحة استضافة خدمة المراسلة.' },
   ] },
-  progress: { eyebrow: 'نبنيه بشكل مفتوح', title: 'أين وصلنا؟', text: 'يمكنك تجربة الموقع وتطبيق الموبايل الأولي. ما زال بروتوكول المراسلة واسترجاع الوصول على الأجهزة بحاجة إلى مراجعة مستقلة.', now: 'الآن', next: 'التالي', later: 'لاحقاً', current: 'معاينة الويب والموبايل', nextTitle: 'مراجعة البروتوكول والأجهزة', laterTitle: 'المراسلة المؤقتة والدائمة', project: 'تابع لوحة التطوير' },
-  health: { title: 'هل الخادم يعمل؟', text: 'تحقّق من استجابة خادم هذه النسخة بإرسال طلب فحص واحد.', button: 'افحص الخادم', idle: 'لم يُفحص بعد', checking: 'جارٍ الفحص…', online: 'الخادم متاح', offline: 'الخادم غير متاح', caution: 'نجاح الفحص يؤكد استجابة API فقط، ولا يثبت أمان التشفير أو التخزين أو المصادقة.' },
-  footer: { text: 'مشروع مراسلة مفتوح المصدر قيد التطوير.', license: 'AGPL v3', copyright: 'سرّ · مشروع مستقل مفتوح المصدر' },
+  health: {
+    title: 'الاتصال بالخادم', text: 'أرسل طلبًا واحدًا للتحقّق من استجابة خادم هذه النسخة.',
+    button: 'افحص الاتصال', idle: 'جاهز للفحص', checking: 'جارٍ الفحص…', online: 'الخادم متاح', offline: 'تعذّر الاتصال بالخادم',
+    caution: 'يؤكّد الفحص استجابة الخادم فقط. ما زالت المراسلة والتشفير قيد المراجعة.',
+  },
+  footer: {
+    product: 'المنتج', project: 'للمطوّرين', legal: 'السياسات', text: 'مشروع مراسلة مفتوح المصدر', license: 'AGPL v3',
+    links: { features: 'المحادثات', security: 'الأمان', privacy: 'الخصوصية', 'self-hosting': 'الاستضافة الذاتية', download: 'أندرويد', terms: 'شروط الاستخدام' },
+  },
   pages: {
-    features: { title: 'المزايا المخطط لها', intro: 'المزايا التالية مخططة. هذه المعاينة لا ترسل المحادثات أو تشفّرها أو تخزّنها.', points: ['غرف نصية مؤقتة بدعوات، مع انتهاء مدة وصلاحية إنهاء منفصلة للمالك.', 'محادثات دائمة بين المدير والمستخدم، مع تسجيل صوتي مباشر ومرفقات خاصة.', 'واجهات عربية وإنجليزية ونشر قابل للنقل والاستضافة الذاتية.'] },
-    security: { title: 'الأمان يبدأ بحدود واضحة.', intro: 'لا توجد ميزة مراسلة آمنة مُصدرة في سرّ حتى الآن. التشفير بين الأطراف هدف تصميم، ولم يكتمل أو يُدقّق بعد.', points: ['اختيار البروتوكول وتوثيق المفاتيح وإضافة الأجهزة والاسترجاع ما زالت قيد المراجعة.', 'يمكن للمستلم نسخ المحتوى. الجهاز المخترق أو المضيف الذي يقدّم كوداً خبيثاً قد يقوّض الخصوصية.', 'لا تنشر تفاصيل ثغرات خاصة ضمن Issues. راجع SECURITY.md في المستودع لمعرفة وضع الإبلاغ الحالي.'] },
-    privacy: { title: 'الخصوصية بلغة مباشرة.', intro: 'لا تحتوي هذه المعاينة محادثات أو تسجيل حسابات أو تحليلات أو طلبات خطوط خارجية. يُحفظ تفضيل ألوان الواجهة محلياً في متصفحك.', points: ['فحص الصحة الاختياري يتصل بالخادم المضبوط لهذه النسخة؛ يستطيع مشغّلها ملاحظة بيانات الاتصال الوصفية.', 'هدف الغرف المؤقتة عدم حفظ المحتوى دائماً. ما زال تنفيذ ذلك وحدود نظام التشغيل بحاجة إلى التحقق.', 'ستحتفظ المحادثات الدائمة بالمحتوى، وتوضّح أن المدير هو المستلم. سياسة الاحتفاظ الكاملة ما زالت قيد التحديد.'] },
-    'self-hosting': { title: 'استضف سرّ على خادمك.', intro: 'يتضمن المستودع الآن أساس ويب وAPI وتعريفات Docker محلية. النشر الإنتاجي لم يُؤهّل بعد.', points: ['ابدأ بدليل التطوير المحلي في المستودع واستخدم بيانات تجريبية.', 'عناوين الاتصال العامة تُضبط عند التشغيل، وتبقى بيانات الاعتماد في إعدادات خادم خاصة.', 'ما زالت TLS والمصادقة والعزل والتحقق من النسخ والاستعادة شروطاً للإطلاق.'] },
-    download: { title: 'ستظهر إصدارات التطبيقات هنا.', intro: 'لا يوجد إصدار مراسلة جاهز لـAndroid أو iOS أو للتثبيت حتى الآن. يمكن للمطوّرين تشغيل الموقع وتطبيق React Native الأولي من الشيفرة المصدرية.', points: ['Android مخطط بعد نسخة الويب الأولى، مع APK موقّع وبصمات تحقق عبر GitHub Releases.', 'توزيع iOS مرتبط بقرارات التوقيع والجدوى.', 'تابع لوحة التطوير لمعرفة التقدم الفعلي؛ لا يوجد موعد إصدار مُلتزم به.'] },
-    terms: { title: 'شروط الخدمة لم تُنشر بعد.', intro: 'سرّ حالياً برمجيات قيد التطوير، وليس خدمة مراسلة عامة قيد التشغيل.', points: ['يحتوي المستودع رخصة المشروع الحالية AGPL v3.', 'ينشر المشغّل معلومات الخدمة والخصوصية والاحتفاظ المناسبة قبل دعوة المستخدمين إلى خدمة منشورة.', 'الوثائق الحالية تصف المتطلبات والحدود، ولا تثبت إجراء تدقيق أمني.'] },
+    features: {
+      title: 'كيف تعمل المحادثات؟',
+      intro: 'غرفة مؤقتة للتنسيق مع مجموعة، أو محادثة فردية لمتابعة حوار مع مسؤول الخدمة. نعمل على تطوير الخيارين.',
+      points: [
+        'تبدأ الغرفة المؤقتة برابط دعوة. يحدّد منشئ الغرفة وقت إغلاقها، ويمكنه إنهاؤها للجميع قبل الموعد.',
+        'صُمّمت الغرفة للتراسل النصّي المباشر. لن يتلقّى الضيف رسائل أُرسلت أثناء غيابه.',
+        'تجمع المحادثة الفردية صاحب الحساب بمسؤول الخدمة. نخطّط لإتاحة سجلّ الرسائل والتسجيلات الصوتية والمرفقات فيها.',
+      ],
+    },
+    security: {
+      title: 'أمان المحادثات وحدوده',
+      intro: 'خدمة المراسلة قيد التطوير. نخطّط لتشفير الرسائل بين الأطراف، ويحتاج التصميم إلى مراجعة مستقلة قبل الإطلاق.',
+      points: [
+        'نراجع طرق التحقّق من هوية المشاركين وإضافة أجهزة جديدة واستعادة الوصول إلى الحساب.',
+        'يمكن للمشاركين نسخ الرسائل أو تصويرها. وقد يطّلع عليها أي شخص يستطيع فتح جهازك.',
+        'للإبلاغ عن ثغرة، اتّبع تعليمات الإبلاغ الخاص في سياسة الأمان. تجنّب نشر التفاصيل الحساسة في النقاشات العامة.',
+      ],
+    },
+    privacy: {
+      title: 'ماذا يبقى من المحادثة؟',
+      intro: 'يعتمد ذلك على نوع المحادثة. يشرح هذا الموقع التصميم المقترح، ولا يستقبل رسائل أو طلبات تسجيل حسابات.',
+      points: [
+        'صُمّمت الغرف المؤقتة لتنتهي دون سجلّ دائم. لا يمكن لإغلاق الغرفة حذف النسخ التي حفظها المشاركون بأنفسهم.',
+        'ستحتفظ المحادثة الفردية بسجلّ مشترك بين صاحب الحساب ومسؤول الخدمة. سننشر مدّة الاحتفاظ بالرسائل قبل الإطلاق.',
+        'يحمّل الموقع الخطوط محليًا ولا يستخدم أدوات تحليل الزيارات. يحفظ المتصفّح تفضيلات العرض على جهازك. يتّصل الفحص الاختياري في صفحة الاستضافة الذاتية بالخادم الذي حدّده المشغّل.',
+      ],
+    },
+    'self-hosting': {
+      title: 'شغّل الموقع على خادمك',
+      intro: 'يتضمّن المستودع الموقع التعريفي وواجهة برمجية بسيطة. يمكنك تشغيلهما محليًا الآن بينما نعمل على خدمة المراسلة.',
+      points: [
+        'ابدأ بدليل التشغيل واستخدم بيانات تجريبية. تقتصر الاتصالات في الإعداد المحلي على جهازك.',
+        'اضبط عنوانَي الموقع والواجهة البرمجية عند تشغيل الخدمتين، واحفظ بيانات الاعتماد على الخادم.',
+        'تتطلّب استضافة المحادثات الخاصة مراجعة أمنية مستقلة واختبارات للنسخ الاحتياطي واستعادة البيانات.',
+      ],
+    },
+    download: {
+      title: 'سرّ لأندرويد',
+      intro: 'نعمل على تطوير التطبيق. لا تتوفر حاليًا نسخة جاهزة للتثبيت.',
+      points: [
+        'سننشر أول ملف تثبيت موقّع بصيغة APK على صفحة إصدارات المشروع في GitHub.',
+        'سيتضمّن كل إصدار رقم النسخة وملخّص التغييرات وبصمة للتحقّق من سلامة الملف بعد تنزيله.',
+        'استخدم صفحة الإصدارات الرسمية للوصول إلى أحدث نسخة، وتجنّب ملفات التثبيت من مصادر أخرى.',
+      ],
+    },
+    terms: {
+      title: 'شروط استخدام الموقع',
+      intro: 'يعرّف هذا الموقع بمشروع مفتوح المصدر. لم نُتح بعد خدمة المراسلة أو تسجيل الحسابات.',
+      points: [
+        'ننشر الشيفرة المصدرية بموجب رخصة GNU Affero General Public License بالإصدار الثالث.',
+        'سننشر شروط الخدمة ومدد الاحتفاظ بالبيانات قبل فتح باب المراسلة.',
+        'إذا شغّلت نسخة مستقلة، تقع عليك مسؤولية تعريف المستخدمين بمشغّل الخدمة وتوضيح كيفية التعامل مع بياناتهم.',
+      ],
+    },
   },
 };
 

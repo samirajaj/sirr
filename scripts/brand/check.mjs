@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { lockup, palette } from './art.mjs';
+import { arabic, latin, lockup, palette } from './art.mjs';
 
 const web = 'apps/web/public';
 const native = 'apps/mobile/assets';
@@ -30,7 +30,16 @@ for (const layout of ['symbol', 'horizontal', 'stacked', 'signature']) {
     assert.equal(svg.replaceAll('\r\n', '\n').trim(), lockup(layout, variant));
   }
 }
-for (const lang of ['ar', 'en']) png(web + '/brand/share-' + lang + '.png', 1200, 630);
+for (const lang of ['ar', 'en']) {
+  png(web + '/brand/share-' + lang + '.png', 1200, 630);
+  for (const theme of ['light', 'dark']) {
+    const suffix = theme === 'dark' ? '-dark' : '';
+    const svg = read(web + '/brand/' + lang + suffix + '.svg').toString().replaceAll('\r\n', '\n').trim();
+    assert.equal(svg, lockup(lang, theme));
+    assert.equal(svg.includes(arabic), lang === 'ar');
+    assert.equal(svg.includes(latin), lang === 'en');
+  }
+}
 for (const size of [16, 32, 48]) png(web + '/favicon-' + size + '.png', size);
 png(web + '/apple-touch-icon.png', 180);
 const manifest = json(web + '/site.webmanifest');

@@ -35,7 +35,7 @@ function pageCopy(locale: Locale, section?: Section) {
   const copy = getDictionary(locale);
   if (!section) return copy.meta;
   return {
-    title: copy.pages[section].title + (locale === 'ar' ? ' | سرّ' : ' | Sirr'),
+    title: copy.pages[section].title + ' | ' + copy.name,
     description: copy.pages[section].intro,
   };
 }
@@ -46,8 +46,8 @@ export function publicPageMetadata(locale: Locale, section?: Section): Metadata 
   const text = pageCopy(locale, section);
   const base: Metadata = {
     ...text,
-    applicationName: 'Sirr',
-    manifest: '/site.webmanifest',
+    applicationName: copy.name,
+    manifest: locale === 'ar' ? '/site-ar.webmanifest' : '/site.webmanifest',
     icons: {
       icon: [
         { url: '/favicon.ico', sizes: '16x16 32x32 48x48' },
@@ -63,13 +63,13 @@ export function publicPageMetadata(locale: Locale, section?: Section): Metadata 
   const url = pageUrl(origin, locale, section);
   const images = [{
     url: origin + '/brand/share-' + locale + '.png', type: 'image/png', width: 1200, height: 630,
-    alt: 'Sirr · ' + copy.hero.first + ' ' + copy.hero.second + ' · ' + copy.hero.badge,
+    alt: copy.hero.shareAlt,
   }];
   return {
     ...base,
     alternates: { canonical: url, languages: languages(origin, section) },
     openGraph: {
-      ...text, type: 'website', siteName: 'Sirr', url, images,
+      ...text, type: 'website', siteName: copy.name, url, images,
       locale: locale === 'ar' ? 'ar_AR' : 'en_US', alternateLocale: locale === 'ar' ? 'en_US' : 'ar_AR',
     },
     twitter: { ...text, card: 'summary_large_image', images },
@@ -88,7 +88,7 @@ export function structuredData(locale: Locale, section?: Section) {
     name: text.title, description: text.description, url, inLanguage: locale, isPartOf: site,
   };
   const graph = [
-    { ...site, '@type': 'WebSite', url: origin + '/', name: 'Sirr', alternateName: 'سرّ', inLanguage: locales },
+    { ...site, '@type': 'WebSite', url: origin + '/', name: copy.name, inLanguage: locales },
     section ? {
       ...page, '@type': 'WebPage',
       breadcrumb: { '@type': 'BreadcrumbList', itemListElement: [

@@ -37,6 +37,8 @@ export function lockup(layout, variant = 'light') {
   const body = (word) => `<g fill="${letters}">${word}</g>`;
   const defs = ink ? '' : gradients;
   if (layout === 'symbol') return svg(188,198,defs + mark);
+  if (layout === 'en') return svg(448,198,defs + mark + body(place(224,39,1.24,latin)));
+  if (layout === 'ar') return svg(426,198,defs + mark + body(place(224,39,1.24,arabic)));
   if (layout === 'signature') return svg(446,200,defs + place(0,2,1,mark) +
     body('<path d="M226 23h2v156h-2z"/>' + place(266,0,1,latin) + place(273,103,1,arabic)));
   if (layout === 'stacked') return svg(204,430,defs + place(8,0,1,mark) +

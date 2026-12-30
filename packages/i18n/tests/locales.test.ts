@@ -35,3 +35,14 @@ test('each public answer has a distinct localized question', () => {
     }
   }
 });
+
+test('the public introduction explains the product and keeps display controls out of feature copy', () => {
+  for (const locale of locales) {
+    const { name, hero, modes, faq, pages, android } = getDictionary(locale);
+    assert.equal(name, locale === 'ar' ? 'سرّ' : 'sirr');
+    const text = JSON.stringify([hero, modes, faq, pages.features, android]);
+    assert.doesNotMatch(text, /bilingual|english|arabic|theme|dark mode|rtl|اللغتين|العربية|الإنجليزية|المظهر الداكن/i);
+    assert.ok(hero.shareAlt.startsWith(name));
+    assert.ok(android.title.includes(name));
+  }
+});

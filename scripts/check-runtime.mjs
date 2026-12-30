@@ -58,6 +58,15 @@ for (const value of ['https://one.example.org', 'https://two.example.org:8443', 
         const path = '/' + lang + suffix;
         const html = await read(path);
         const head = html.split('</head>')[0];
+        const brand = lang === 'ar' ? 'سرّ' : 'sirr';
+        const manifest = lang === 'ar' ? '/site-ar.webmanifest' : '/site.webmanifest';
+        assert.ok(head.includes('name="application-name" content="' + brand + '"'), path);
+        assert.ok(head.includes('rel="manifest" href="' + manifest + '"'), path);
+        assert.equal(html.split('aria-label="' + brand + ' · ').length - 1, 2, path);
+        assert.equal(html.includes('class="health-panel"'), suffix === '/self-hosting', path);
+        const releases = 'href="https://github.com/samirajaj/sirr/releases/latest"';
+        assert.equal(html.includes(releases), suffix === '' || suffix === '/download', path);
+        assert.doesNotMatch(html, /href="[^"]+\.apk"/i);
         if (!published) {
           assert.match(head, /name="robots" content="noindex/);
           assert.doesNotMatch(head, /rel="canonical"|property="og:url"/);
@@ -73,6 +82,7 @@ for (const value of ['https://one.example.org', 'https://two.example.org:8443', 
           assert.ok(head.toLowerCase().includes('hreflang="' + locale + '" href="' + url + '"'), url);
           assert.ok(sitemap.includes('hreflang="' + locale + '" href="' + url + '"'), url);
         }
+        assert.ok(head.includes('property="og:site_name" content="' + brand + '"'));
         assert.ok(head.includes('property="og:url" content="' + canonical + '"'));
         for (const key of ['og:image', 'twitter:image']) {
           assert.ok(head.includes('"' + key + '" content="' + site + '/brand/share-' + lang + '.png"'));

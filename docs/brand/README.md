@@ -8,7 +8,9 @@ The supplied brand board is the reference for the symbol, two wordmarks and pale
 
 | Use | Light surface | Dark surface |
 | --- | --- | --- |
-| Navigation and documents | [Horizontal](../../apps/web/public/brand/horizontal.svg) | [Horizontal on dark](../../apps/web/public/brand/horizontal-dark.svg) |
+| Arabic website | [Arabic](../../apps/web/public/brand/ar.svg) | [Arabic on dark](../../apps/web/public/brand/ar-dark.svg) |
+| English website | [English](../../apps/web/public/brand/en.svg) | [English on dark](../../apps/web/public/brand/en-dark.svg) |
+| Bilingual documents | [Horizontal](../../apps/web/public/brand/horizontal.svg) | [Horizontal on dark](../../apps/web/public/brand/horizontal-dark.svg) |
 | Wide display with both scripts | [Signature](../../apps/web/public/brand/signature.svg) | [Signature on dark](../../apps/web/public/brand/signature-dark.svg) |
 | Tall placements | [Stacked](../../apps/web/public/brand/stacked.svg) | [Stacked on dark](../../apps/web/public/brand/stacked-dark.svg) |
 | Compact placement | [Symbol](../../apps/web/public/brand/symbol.svg) | [Reverse](../../apps/web/public/brand/symbol-reverse.svg) |
@@ -16,7 +18,11 @@ The supplied brand board is the reference for the symbol, two wordmarks and pale
 
 Use the [SVG originals and transparent PNG exports](../../apps/web/public/brand) at their natural aspect ratios. Leave at least one symbol corner radius clear on all sides. Keep the symbol on the left in both writing directions. Use the symbol alone when lettering becomes hard to read. Preserve the six counters and negative space. Avoid outlines, shadows, recoloring and rotation.
 
-[Arabic](../../apps/web/public/brand/share-ar.png) and [English](../../apps/web/public/brand/share-en.png) share cards are 1200 × 630. Both describe the development stage. The Arabic headline is the approved tagline. Messaging and encryption remain unavailable in this preview.
+[Arabic](../../apps/web/public/brand/share-ar.png) and [English](../../apps/web/public/brand/share-en.png) share cards are 1200 × 630. Each carries only the local wordmark. Both describe the development stage. The Arabic headline is the approved tagline. Messaging and encryption remain unavailable in this preview.
+
+## Public website
+
+Use one wordmark throughout each locale, including navigation, footer, social artwork, accessible names and manifest. Keep the language switch easy to find. Lead with concrete examples of who can participate and when conversations end. Keep developer setup and connection checks on the self-hosting page.
 
 ## Color and type
 

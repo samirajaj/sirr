@@ -60,6 +60,12 @@ for (const layout of ['symbol', 'horizontal', 'stacked', 'signature']) {
   }
 }
 save(`${web}/brand/colors.json`, JSON.stringify(palette, null, 2) + '\n');
+for (const locale of ['en', 'ar']) {
+  for (const theme of ['light', 'dark']) {
+    const name = locale + (theme === 'dark' ? '-dark' : '');
+    save(`${web}/brand/${name}.svg`, lockup(locale, theme) + '\n');
+  }
+}
 save(`${mobile}/brand/colors.json`, JSON.stringify(palette, null, 2) + '\n');
 save(`${web}/brand/colors.css`, ':root {\n' + Object.entries(palette).map(([key, value]) =>
   '  --brand-' + key + ': ' + value + ';').join('\n') + '\n}\n');
@@ -115,7 +121,7 @@ function card(ar) {
     <path fill="#CCD6FF" d="M1200 35V630H741C826 461 1090 543 1148 305C1162 240 1156 122 1200 35Z"/>
     <path fill="#A5B4FC" d="M1200 397V630H897C947 524 1070 457 1200 397Z"/>
     </g>` + place(ar ? 48 : 843, 154, 1.62, symbol()) +
-    place(ar ? 839 : 82, 74, 0.43, lockup('horizontal').replace(/^<svg[^>]*>|<\/svg>$/g, '').replace(gradients, '')) +
+    place(ar ? 935 : 82, 74, 0.43, lockup(ar ? 'ar' : 'en').replace(/^<svg[^>]*>|<\/svg>$/g, '').replace(gradients, '')) +
     text(312, ar ? 76 : 55, lines[0]) + text(ar ? 404 : 386, ar ? 76 : 55, lines[1]) + text(516, 30, note, 400, palette.surface));
 }
 for (const lang of ['ar', 'en']) save(`${web}/brand/share-${lang}.png`, raster(card(lang === 'ar'), 1200));
