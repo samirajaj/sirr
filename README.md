@@ -55,6 +55,10 @@ Set `SIRR_PUBLIC_API_URL` on the running web service to select an HTTPS API orig
 
 Set `SIRR_PUBLIC_SITE_URL` only for the intended public HTTPS website. An empty value keeps previews out of the public sitemap and requests no indexing. See [public discovery](docs/deployment/FOUNDATION.md#public-discovery).
 
+## Try a temporary room locally
+
+The [local room walkthrough](docs/experiments/ROOMS.md#interactive-room) uses a disposable inbox and separate browser tabs. Create a room, verify the participants together and exchange text. Use synthetic data only. This experiment runs separately from the public website.
+
 ## Mobile starter
 
 The [React Native app](apps/mobile/App.tsx) uses Expo and TypeScript. It displays a bilingual design preview with local fonts, the stacked logo and automatic light and dark themes. It has no sign-in, messaging or backend connection.

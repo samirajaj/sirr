@@ -1,5 +1,27 @@
 # Temporary room checks
 
+## Interactive room
+
+[Room admission](https://github.com/samirajaj/sirr/issues/7) · TMP-01–10, ABU-01–02, DEC-01/06/07/16
+
+Use synthetic addresses, aliases and messages only. The local profile requires Node 24.2+ or 26, the [workspace installation](../../README.md#run-the-foundation-preview), Docker with Linux containers, the Mailpit image from the development profile and `postgres:18` for the one-shot TLS utility. Install the optional browser tools separately from the deployed applications.
+
+```sh
+npm install --prefix .local/sirr-m0 --ignore-scripts --no-audit --no-fund --save-exact ts-mls@2.0.1 @noble/curves@2.5.1 esbuild@0.27.4 playwright@1.65.1 nodemailer@8.0.11
+pnpm rooms:local
+```
+
+1. Open the printed Arabic or English loopback URL. The test certificate is temporary and self-signed. Never install it as a trusted root or disable browser certificate checks globally.
+2. Use `guest@example.invalid` and read the code in the printed local Mailpit inbox. Enter the code and select a lifetime between 5 minutes and 24 hours. The default is one hour. The trial process stops after 55 minutes even for longer rooms.
+3. Open one to seven new tabs on the same machine. Choose **Join by invitation**, paste the invitation into the field and request access. Avoid shared clipboard history. The owner credential stays in the creator tab.
+4. Review requests within five minutes. Decline unexpected guests and freeze the list. Compare the full code and each participant's position over a separate trusted channel within two minutes. Leave if any detail differs. The comparison binds the room, ordering, aliases, public identities, signing keys and key packages. The code cannot authenticate the people comparing it by itself.
+5. Confirm in each tab and exchange text. The display keeps the most recent 100 messages in memory. A disconnect after locking ends the entire group. The owner can reopen the lobby for a fresh comparison with new keys before the original deadline. No automatic rejoin, replay or history transfer. Ending the room invalidates the invitation.
+6. Stop the process with Ctrl+C. The disposable Mailpit project and its inbox are removed on normal shutdown. The local service has no public bind or production mail transport.
+
+After building, run `node scripts/spikes/room-app-test.mjs` with `SIRR_TEST_BROWSER` set to `chrome` or `msedge`. The test uses three isolated browser contexts, a new inbox, loopback HTTPS and WSS, and the same controls as the interactive profile. It compares codes programmatically, sends in both directions, checks literal rendering and browser stores, opens a new cohort and exercises owner termination. A machine comparison does not verify human identity.
+
+The isolated listener permits only exact asset paths. The room channel accepts binary frames after unanimous comparison, an MLS Welcome and successful opening by each guest. Membership changes require a fresh group. Its connection protocol is experimental and unavailable on the public Next.js and NestJS entrypoints. Independent MLS interoperability, real participant verification, ingress and log review, physical-device tests and full load qualification remain open.
+
 [Room creation](https://github.com/samirajaj/sirr/issues/27) · TMP-01/02/05/06, ABU-01 · 2026-12-29
 
 The isolated loopback implementation pairs a [guest form](../../apps/web/components/room-creator.tsx) with the [creation listener](../../apps/server/src/temporary/http.ts). It accepts one conservative ASCII mailbox per request. A delivery callback is mandatory. Only the synthetic fixture supplies an unencrypted loopback Mailpit transport restricted to an invalid test domain. Never use this transport with real mail. No public route, database, analytics or browser storage is involved.
