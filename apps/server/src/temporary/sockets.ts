@@ -10,7 +10,9 @@ type Grant = { room: string; until: number; current: () => boolean };
 
 // The verified roster adapter alone issues admissions. An invitation holder
 // cannot request a ticket from this listener or select an identity on the wire.
-export async function listenForRooms(rooms: TemporaryRooms, tls: { cert: string; key: string }, assets?: LocalAssets) {
+export async function listenForRooms(rooms: TemporaryRooms, tls: { cert: string; key: string }, assets?: LocalAssets,
+  profile: 'local' | 'capacity-trial' = 'local') {
+  if (assets && profile !== 'local') throw new RoomError('INVALID');
   const lobby = assets ? new RoomLobby(rooms) : undefined;
   const grants = new Map<string, Grant>();
   const active = new Map<RelayPeer, Grant>();
@@ -34,6 +36,8 @@ export async function listenForRooms(rooms: TemporaryRooms, tls: { cert: string;
     }
   };
   const { origin, server } = await listenForCreation(rooms, sweep, tls, assets);
+  // Only the synthetic ticket driver opts in. Keep interactive rooms at 64.
+  if (profile === 'capacity-trial') server.maxConnections = 400;
   const wss = new WebSocketServer({ noServer: true, maxPayload: lobby ? 40_960 : 16_384, perMessageDeflate: false });
   let attempts = 0;
   let reset = 0;
