@@ -4,14 +4,14 @@
     "web": {
       "root": "apps/web",
       "framework": "nextjs",
-      "installCommand": "pnpm install --frozen-lockfile",
+      "installCommand": "pnpm install --frozen-lockfile --config.node-linker=hoisted",
       "buildCommand": "pnpm --filter @sirr/web... run build"
     },
     "server": {
       "root": "apps/server",
       "framework": "nestjs",
-      "entrypoint": "src/main.ts",
-      "installCommand": "pnpm install --frozen-lockfile",
+      "entrypoint": "src/app.ts",
+      "installCommand": "pnpm install --frozen-lockfile --config.node-linker=hoisted",
       "buildCommand": "pnpm --filter @sirr/server... run build"
     }
   },

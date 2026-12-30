@@ -50,7 +50,9 @@ pnpm --filter @sirr/contracts --filter @sirr/i18n run build
 vercel dev --local --listen 127.0.0.1:3732
 ```
 
-Check the local origin and repeat on the assigned domain after deployment.
+Both Vercel services use the same hoisted pnpm layout so the web launcher can reach Next.js at `node_modules/next`. Keep the two install commands identical. A second install with a different layout can remove files referenced by the first service during packaging. The API exports a request handler from `src/app.ts`. Local Node and Docker use `src/main.ts` to open a port.
+
+Check the local origin and repeat on the assigned domain after deployment. Run `node scripts/check-deployment.mjs https://sirr-website.vercel.app` against the public origin. This read-only check verifies both running services, including cases where the build succeeds and only static files load. For a failed request, use its ID to find the first error in Vercel Runtime Logs.
 
 - Open `/ar` and `/en`. Test the connection on `/ar/self-hosting` or `/en/self-hosting`.
 - Expect an empty `apiBaseUrl` at `/api/runtime` and `status` equal to `ok` at `/api/v1/health`. Both capability flags remain false.
