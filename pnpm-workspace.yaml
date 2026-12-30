@@ -5,6 +5,10 @@ packages:
 # Install explicitly (CI uses --frozen-lockfile); scripts must not install implicitly.
 verifyDepsBeforeRun: false
 
+# Remove when Expo fingerprinting adopts a patched minimatch range (issue #79).
+overrides:
+  '@expo/fingerprint@0.22.0>minimatch': '^11.0.8'
+
 allowBuilds:
   '@nestjs/core': false
   esbuild: true
