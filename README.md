@@ -59,6 +59,10 @@ Set `SIRR_PUBLIC_SITE_URL` only for the intended public HTTPS website. An empty 
 
 The [local room walkthrough](docs/experiments/ROOMS.md#interactive-room) uses a disposable inbox and separate browser tabs. Create a room, verify the participants together and exchange text. Use synthetic data only. This experiment runs separately from the public website.
 
+## Try managed accounts locally
+
+The [account walkthrough](docs/experiments/ACCOUNTS.md) covers administrator setup with WebAuthn, provisioning, mandatory first-login password changes and access revocation. It uses disposable accounts and a local PostgreSQL instance. The automated test uses a virtual authenticator.
+
 ## Mobile starter
 
 The [React Native app](apps/mobile/App.tsx) uses Expo and TypeScript. It displays a bilingual design preview with local fonts, the stacked logo and automatic light and dark themes. It has no sign-in, messaging or backend connection.
