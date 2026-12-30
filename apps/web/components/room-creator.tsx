@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { roomErrors, type Locale } from '@sirr/i18n';
 import styles from './room-creator.module.css';
 
@@ -25,7 +25,11 @@ type Room = { id: string; invitation: string; owner: string; lifetimeMs: number 
 type Step = 'mail' | 'verify' | 'create' | 'active' | 'ended';
 
 // The capability stays in memory. The owner proof is never rendered.
-export function RoomCreator({ locale }: { locale: Locale }) {
+export function RoomCreator({ locale, renderRoom, onActiveChange }: {
+  locale: Locale;
+  onActiveChange?: (active: boolean) => void;
+  renderRoom?: (access: { invitation: string; owner: string; seconds: number; end: () => void; busy: boolean; error: string }) => ReactNode;
+}) {
   const copy = labels[locale];
   const [step, setStep] = useState<Step>('mail');
   const [error, setError] = useState('');
@@ -35,6 +39,8 @@ export function RoomCreator({ locale }: { locale: Locale }) {
   const [invitation, setInvitation] = useState('');
   const deadline = useRef(0);
   const request = useRef<AbortController | null>(null);
+
+  useEffect(() => { onActiveChange?.(step === 'active'); }, [step, onActiveChange]);
 
   function clear(next: Step) {
     request.current?.abort();
@@ -68,10 +74,10 @@ export function RoomCreator({ locale }: { locale: Locale }) {
     return () => clearInterval(timer);
   }, [step]);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function submit(event?: FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
     if (request.current) return;
-    const data = new FormData(event.currentTarget);
+    const data = new FormData(event?.currentTarget);
     const controller = new AbortController();
     request.current = controller;
     setBusy(true);
@@ -115,6 +121,9 @@ export function RoomCreator({ locale }: { locale: Locale }) {
     }
   }
 
+  if (step === 'active' && renderRoom) {
+    return renderRoom({ invitation, owner: secret.current, seconds, end: () => void submit(), busy, error });
+  }
   return <section className={styles.room} lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'}>
     <h2>{step === 'active' ? copy.remaining : step === 'ended' ? copy.done : copy.title}</h2>
     <form onSubmit={submit} autoComplete="off">
@@ -129,6 +138,7 @@ export function RoomCreator({ locale }: { locale: Locale }) {
         <p>{copy.help}</p>
       </>}
       {error && <p role="alert">{error}</p>}
+      {step === 'ended' && <button type="button" onClick={() => clear('mail')}>{copy.reset}</button>}
       {step !== 'ended' && <button disabled={busy} type="submit">{step === 'mail' ? copy.send : step === 'active' ? copy.end : copy.create}</button>}
       {step !== 'mail' && step !== 'active' && <button disabled={busy} type="button" onClick={() => clear('mail')}>{copy.reset}</button>}
     </form>
