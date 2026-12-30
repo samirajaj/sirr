@@ -20,7 +20,8 @@ export interface Dictionary {
   modes: { title: string; ephemeral: string; group: string; managed: string; individual: string; more: string };
   android: { title: string; status: string; action: string };
   developer: { title: string; text: string; guide: string; hosting: string; checks: string };
-  health: { title: string; text: string; button: string; idle: string; checking: string; online: string; offline: string; caution: string };
+  health: { title: string; text: string; button: string; idle: string; checking: string; online: string; offline: string;
+    ready: string; unconfigured: string; unavailable: string; unknown: string; caution: string };
   footer: { product: string; project: string; legal: string; text: string; license: string; links: Record<Section, string> };
   pages: Record<Section, PageCopy>;
 }
@@ -77,9 +78,11 @@ const en: Dictionary = {
     { question: 'Can I run sirr on my own server?', answer: 'You can run this website and its server locally from the public repository. Hosting a live messaging service will require further testing and security review.' },
   ] },
   health: {
-    title: 'Server connection', text: 'Send a single request to the configured API to see whether it responds.',
+    title: 'Server connection', text: 'Check the API and its connection to PostgreSQL.',
     button: 'Check connection', idle: 'Ready to check', checking: 'Checking…', online: 'Server reachable', offline: 'Server unavailable',
-    caution: 'This check only confirms that the server responds. Messaging and encryption are still under review.',
+    ready: 'Database connected', unconfigured: 'Database not configured', unavailable: 'Database unavailable',
+    unknown: 'Database check unavailable',
+    caution: 'This checks connectivity only. It does not read messages or verify a conversation.',
   },
   footer: {
     product: 'Product', project: 'Developers', legal: 'Policies', text: 'Open-source messaging', license: 'AGPL v3',
@@ -195,9 +198,11 @@ const ar: Dictionary = {
     { question: 'هل يمكنني تشغيل سرّ على خادمي؟', answer: 'يمكنك تشغيل الموقع وخادمه محليًا من الشيفرة المنشورة. نحتاج إلى مزيد من الاختبارات والمراجعة الأمنية قبل إتاحة استضافة خدمة المراسلة.' },
   ] },
   health: {
-    title: 'الاتصال بالخادم', text: 'أرسل طلبًا واحدًا للتحقّق من استجابة خادم هذه النسخة.',
+    title: 'الاتصال بالخادم', text: 'تحقّق من استجابة الخادم واتصاله بقاعدة بيانات PostgreSQL.',
     button: 'افحص الاتصال', idle: 'جاهز للفحص', checking: 'جارٍ الفحص…', online: 'الخادم متاح', offline: 'تعذّر الاتصال بالخادم',
-    caution: 'يؤكّد الفحص استجابة الخادم فقط. ما زالت المراسلة والتشفير قيد المراجعة.',
+    ready: 'قاعدة البيانات متصلة', unconfigured: 'لم تُضبط قاعدة البيانات بعد', unavailable: 'تعذّر الاتصال بقاعدة البيانات',
+    unknown: 'تعذّر فحص قاعدة البيانات',
+    caution: 'يقتصر الفحص على الاتصال. لا يقرأ الرسائل ولا يتحقّق من المحادثات.',
   },
   footer: {
     product: 'المنتج', project: 'للمطوّرين', legal: 'السياسات', text: 'مشروع مراسلة مفتوح المصدر', license: 'AGPL v3',
