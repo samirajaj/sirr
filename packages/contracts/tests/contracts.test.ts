@@ -23,3 +23,14 @@ test('public endpoints reject credentials and unsafe URL components', () => {
     assert.throws(() => createPublicRuntimeConfig(value));
   }
 });
+
+test('same-origin requests follow the current deployment and preserve the local default', () => {
+  const config = createPublicRuntimeConfig('same-origin');
+  assert.equal(config.apiBaseUrl, '');
+  for (const origin of ['https://sirr-website.vercel.app', 'https://preview.example.org']) {
+    assert.equal(new URL(config.apiBaseUrl + '/api/v1/health', origin + '/ar/self-hosting').href,
+      origin + '/api/v1/health');
+  }
+  assert.equal(createPublicRuntimeConfig().apiBaseUrl, 'http://localhost:3001');
+  assert.throws(() => createPublicRuntimeConfig(''));
+});
