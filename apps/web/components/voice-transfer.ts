@@ -44,7 +44,7 @@ export async function readBounded(response: Response, signal: AbortSignal, limit
 // Instantiate per verified device and conversation. Cryptographic state belongs
 // to the caller. Keep the same envelope and command across ambiguous retries.
 export function voiceTransfer(room: string, csrf: string,
-  seal: (blob: Blob) => Promise<Prepared>, open: (bytes: Frame, metadata: string) => Promise<Blob>,
+  seal: (blob: Blob) => Promise<Prepared>, open: (bytes: Frame, metadata: string, signal: AbortSignal) => Promise<Blob>,
   encryptedByteLimit = maximum) {
   if (!uuid.test(room)) throw new Error('INVALID_SCOPE');
   checkBudget(encryptedByteLimit);
@@ -128,7 +128,7 @@ export function voiceTransfer(room: string, csrf: string,
       const data = await readBounded(response, signal, encryptedByteLimit);
       signal.throwIfAborted();
       try {
-        const audio = await open(data, metadata);
+        const audio = await open(data, metadata, signal);
         signal.throwIfAborted();
         return { audio };
       } catch (error) {
