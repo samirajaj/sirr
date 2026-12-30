@@ -23,6 +23,7 @@ try {
   throw new Error('Run pnpm build before starting the local production build');
 }
 await cp(assets, resolve(standalone, '.next/static'), { recursive: true });
+await cp(resolve(root, 'apps/web/public'), resolve(standalone, 'public'), { recursive: true });
 const children = new Set();
 let stopping = false;
 function stop(code) {
