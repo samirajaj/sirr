@@ -4,6 +4,7 @@
 **/.next
 **/*.tsbuildinfo
 apps/web/next-env.d.ts
+apps/mobile
 **/dist
 **/coverage
 **/.turbo

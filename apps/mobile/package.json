@@ -1,0 +1,19 @@
+{
+  "name": "@sirr/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "start": "cross-env EXPO_NO_TELEMETRY=1 expo start",
+    "typecheck": "tsc --noEmit",
+    "test": "cross-env EXPO_NO_TELEMETRY=1 EXPO_OFFLINE=1 expo export --platform android --max-workers 2"
+  },
+  "dependencies": {
+    "expo": "58.1.5",
+    "react": "19.3.0",
+    "react-native": "0.88.2"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3"
+  }
+}
