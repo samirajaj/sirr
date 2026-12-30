@@ -58,6 +58,19 @@ Check the local origin and repeat on the assigned domain after deployment. Run `
 - Expect an empty `apiBaseUrl` at `/api/runtime` and `status` equal to `ok` at `/api/v1/health`. Both capability flags remain false.
 - Check `/robots.txt`, `/sitemap.xml` and the canonical links against the [public discovery rules](#public-discovery).
 
+## PostgreSQL connection
+
+The website works without a database. Set `DATABASE_URL` on the API to enable a read-only connectivity check. Use a dedicated development database and password credentials. The check runs `SELECT 1`. It creates no tables, runs no migrations, and grants no chat access.
+
+1. In the Vercel project, use Storage or the [Neon integration](https://neon.com/docs/guides/vercel-managed-integration). Select a nearby region and [Free](https://neon.com/pricing). Check the displayed price and quotas before creating the resource. No authentication or realtime add-ons are required.
+2. Connect only the project that serves the development domain. In Vercel, **Production** means the deployment from `main` even when the site is a development build. Keep Preview isolated. Use no connection name prefix. The app reads the pooled `DATABASE_URL`. Passwordless OIDC is outside this profile.
+3. For an existing PostgreSQL host, set the credentialed URL directly in server deployment settings. Use a restricted role and trusted server certificate. Avoid public variable prefixes, logs and build arguments. Do not copy the deployment value into the example file.
+4. Deploy the new environment settings. On the self-hosting page choose **Check connection**. The first result checks the API, the second checks PostgreSQL. To require a working database in a smoke run, use `node scripts/check-deployment.mjs https://sirr-website.vercel.app --require-database`.
+
+The API keeps `GET /api/v1/health` independent of storage. `GET /api/v1/ready` returns the service name and one database state. HTTP 200 means `ready`. HTTP 503 means `unconfigured` or `unavailable`. Check the environment scope, credentials, region and database availability privately if needed. No error details are sent to the browser. The process shares simultaneous checks and reuses a positive result for up to 30 seconds or a failure for five seconds. Each warm instance has a pool of at most two connections. Repeated checks may wake a suspended database and consume free usage.
+
+For local development only, a loopback URL may explicitly set `sslmode=disable`. Remote hosts require TLS with certificate verification. [node-postgres](https://node-postgres.com/features/ssl) receives explicit connection fields. Custom URL overrides for certificates, proxy routing and client options are unsupported. Leave the existing Docker profile unchanged.
+
 ## Container build
 
 Use the repository root with Docker Compose and Linux containers. The build installs the pinned workspace package manager, checks the frozen lockfile and builds both TypeScript services. The web image contains standalone Next.js and static assets. The API image contains the compiled server and production dependencies. Both run as the unprivileged Node user. Database and mail credentials have no role in this preview.

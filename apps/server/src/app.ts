@@ -1,8 +1,9 @@
 import 'reflect-metadata';
 import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http';
-import { Controller, Get, Module } from '@nestjs/common';
+import { Controller, Get, Header, Inject, Module, ServiceUnavailableException } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { createHealthResponse, type HealthResponse } from '@sirr/contracts';
+import { createHealthResponse, type HealthResponse, type ReadinessResponse } from '@sirr/contracts';
+import { DatabaseReadiness } from './database.js';
 
 @Controller('health')
 class HealthController {
@@ -10,7 +11,24 @@ class HealthController {
   health(): HealthResponse { return createHealthResponse(); }
 }
 
-@Module({ controllers: [HealthController] })
+@Controller('ready')
+class ReadinessController {
+  constructor(@Inject(DatabaseReadiness) private readonly database: DatabaseReadiness) {}
+
+  @Get()
+  @Header('Cache-Control', 'no-store')
+  @Header('X-Robots-Tag', 'noindex')
+  async ready(): Promise<ReadinessResponse> {
+    const body: ReadinessResponse = { service: 'sirr-api', database: await this.database.check() };
+    if (body.database !== 'ready') throw new ServiceUnavailableException(body);
+    return body;
+  }
+}
+
+@Module({
+  controllers: [HealthController, ReadinessController],
+  providers: [{ provide: DatabaseReadiness, useFactory: () => new DatabaseReadiness(process.env['DATABASE_URL']) }],
+})
 class AppModule {}
 
 export async function createApplication(defaultOrigins = '') {

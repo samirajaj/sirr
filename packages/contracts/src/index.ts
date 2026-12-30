@@ -1,3 +1,16 @@
+export type DatabaseState = 'ready' | 'unavailable' | 'unconfigured';
+export interface ReadinessResponse {
+  service: 'sirr-api';
+  database: DatabaseState;
+}
+
+export function isReadinessResponse(value: unknown): value is ReadinessResponse {
+  if (!value || typeof value !== 'object') return false;
+  const data = value as Partial<ReadinessResponse>;
+  return data.service === 'sirr-api' &&
+    (data.database === 'ready' || data.database === 'unconfigured' || data.database === 'unavailable');
+}
+
 export interface HealthResponse {
   status: 'ok';
   service: 'sirr-api';

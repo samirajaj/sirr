@@ -20,6 +20,7 @@ for (const { api, site, vercel } of profiles) {
   const env = {
     ...process.env, HOSTNAME: '127.0.0.1', PORT: String(port), NEXT_TELEMETRY_DISABLED: '1',
     SIRR_PUBLIC_SITE_URL: site, VERCEL: vercel ? '1' : '0', PRIVATE_TEST_VALUE: 'never-return-this',
+    DATABASE_URL: 'postgresql://test:never-return-this@db.example.invalid/synthetic',
   };
   if (api === undefined) delete env.SIRR_PUBLIC_API_URL;
   else env.SIRR_PUBLIC_API_URL = api;

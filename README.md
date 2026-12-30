@@ -37,11 +37,11 @@ pnpm build
 pnpm start
 ```
 
-Open [العربية](http://127.0.0.1:3000/ar) or [English](http://127.0.0.1:3000/en). Startup checks the API, pages and static files. Both listeners are local. Only the public site and health probe are available. Stop both with Ctrl+C. See the [build and verification guide](docs/deployment/FOUNDATION.md) for alternate ports and one-shot validation.
+Open [العربية](http://127.0.0.1:3000/ar) or [English](http://127.0.0.1:3000/en). Startup checks the API, pages and static files. Both listeners are local. The public site can check the API and an optional PostgreSQL connection. Stop both with Ctrl+C. See the [build and verification guide](docs/deployment/FOUNDATION.md) for alternate ports and one-shot validation.
 
 For a local container build and bilingual smoke check, follow the [foundation Docker guide](docs/deployment/FOUNDATION.md#container-build).
 
-The optional [Vercel Services profile](docs/deployment/FOUNDATION.md#vercel-services) serves the site and the public API health check on one domain. The guide lists the production and preview settings.
+The [Vercel Services profile](docs/deployment/FOUNDATION.md#vercel-services) serves the site and API on one domain. Follow the [PostgreSQL connection guide](docs/deployment/FOUNDATION.md#postgresql-connection) to verify a dedicated development database from the self-hosting page.
 
 For development with hot reload, use the same installation.
 

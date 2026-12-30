@@ -371,8 +371,9 @@ li::marker { color: var(--accent); }
 .health-controls { flex-wrap: wrap; gap: 1.35rem; }
 .health-state { gap: .65rem; }
 .health-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-.online .health-dot { background: #24945a; }
-.offline .health-dot { background: #da425b; }
+.online .health-dot, .ready .health-dot { background: #24945a; }
+.offline .health-dot, .unavailable .health-dot { background: #da425b; }
+.health-state + .health-state { margin-block-start: .45rem; }
 .health-caution { padding: 1.2rem 0 0; font-size: .9em; }
 
 @media (max-width: 1050px) {
