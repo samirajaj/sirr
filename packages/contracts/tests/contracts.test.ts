@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createHealthResponse, createPublicRuntimeConfig, isHealthResponse } from '../src/index.js';
+import { createHealthResponse, createPublicRuntimeConfig, isHealthResponse, isReadinessResponse } from '../src/index.js';
+
+test('the readiness contract distinguishes database and service states', () => {
+  for (const database of ['ready', 'unavailable', 'unconfigured']) {
+    assert.equal(isReadinessResponse({ service: 'sirr-api', database }), true);
+  }
+  for (const response of [null, createHealthResponse(), { service: 'sirr-api', database: 'unknown' },
+    { service: 'other', database: 'ready' }]) assert.equal(isReadinessResponse(response), false);
+});
 
 test('liveness response does not advertise unimplemented messaging or encryption', () => {
   assert.equal(isHealthResponse(createHealthResponse()), true);
