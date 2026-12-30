@@ -1,12 +1,22 @@
 {
-  "name": "Sirr | سرّ",
-  "short_name": "Sirr",
-  "start_url": "/",
+  "name": "sirr",
+  "short_name": "sirr",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/en",
   "display": "browser",
   "background_color": "#F7F8FA",
   "theme_color": "#526BDF",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
   ]
 }
