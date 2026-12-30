@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gradients, lockup, palette, place, svg, symbol } from './art.mjs';
 import { guide } from './guide.mjs';
+import { repositoryCard } from './repository-card.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const tools = resolve(root, '.local/brand-tools');
@@ -125,4 +126,5 @@ function card(ar) {
     text(312, ar ? 76 : 55, lines[0]) + text(ar ? 404 : 386, ar ? 76 : 55, lines[1]) + text(516, 30, note, 400, palette.surface));
 }
 for (const lang of ['ar', 'en']) save(`${web}/brand/share-${lang}.png`, raster(card(lang === 'ar'), 1200));
+save('docs/brand/github-social-preview.png', raster(repositoryCard(), 1280));
 save('docs/brand/identity.png', raster(guide(), 1500));
