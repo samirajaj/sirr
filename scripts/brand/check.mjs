@@ -12,6 +12,7 @@ function png(file, width, height = width) {
   assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', file);
   assert.equal(bytes.readUInt32BE(16), width, file);
   assert.equal(bytes.readUInt32BE(20), height, file);
+  return bytes.length;
 }
 
 for (const folder of [web, native]) {
@@ -55,4 +56,6 @@ assert.equal(splash.backgroundColor, palette.background);
 assert.equal(splash.dark.backgroundColor, palette.base);
 for (const mode of ['light', 'dark']) png(native + '/brand/stacked-' + mode + '.png', 408, 860);
 png('docs/brand/identity.png', 1500, 1090);
+const previewSize = png('docs/brand/github-social-preview.png', 1280, 640);
+assert.ok(previewSize < 1_000_000, 'GitHub social preview must be under 1 MB');
 console.log('PASS branded artwork, palette, licenses and web/mobile icon dimensions');

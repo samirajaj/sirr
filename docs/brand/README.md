@@ -20,6 +20,12 @@ Use the [SVG originals and transparent PNG exports](../../apps/web/public/brand)
 
 [Arabic](../../apps/web/public/brand/share-ar.png) and [English](../../apps/web/public/brand/share-en.png) share cards are 1200 × 630. Each carries only the local wordmark. Both describe the development stage. The Arabic headline is the approved tagline. Messaging and encryption remain unavailable in this preview.
 
+## GitHub repository
+
+The [repository card](github-social-preview.png) uses the English wordmark and the same artwork as the README cover. GitHub uses a single preview for repository links. Keep this PNG at 1280 × 640 pixels and under 1 MB.
+
+After the artwork changes, download the PNG and open [repository settings](https://github.com/samirajaj/sirr/settings). Under **Social preview**, choose **Edit** → **Upload an image**. Committing the README cover does not change this setting. See [GitHub’s preview instructions](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/customizing-your-repositorys-social-media-preview).
+
 ## Public website
 
 Use one wordmark throughout each locale, including navigation, footer, social artwork, accessible names and manifest. Keep the language switch easy to find. Lead with concrete examples of who can participate and when conversations end. Keep developer setup and connection checks on the self-hosting page.
