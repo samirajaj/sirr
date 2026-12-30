@@ -10,6 +10,12 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   if (!isLocale(locale)) notFound();
   const copy = getDictionary(locale);
   return <html lang={locale} dir={direction(locale)} suppressHydrationWarning>
+    <head>
+      <script dangerouslySetInnerHTML={{ __html: `try {
+        const saved = localStorage.getItem('sirr.theme');
+        if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+      } catch {}` }} />
+    </head>
     <body>
       <a className="skip-link" href="#main">{copy.nav.skip}</a>
       <Header locale={locale} />

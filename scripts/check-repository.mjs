@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import './brand/check.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 process.chdir(root);

@@ -8,6 +8,17 @@ Install with `pnpm install --frozen-lockfile`, then run `pnpm build` and `pnpm s
 
 Set distinct TCP ports in `WEB_PORT` and `API_PORT` before starting if 3000 or 3001 is already occupied. For a one-shot smoke test run `node scripts/start-preview.mjs --check` after the build. It exits after checking all localized pages, linked scripts and styles, runtime configuration, health flags, allowed and denied origins and the absence of experimental API routes. This profile accepts no private conversation data. It starts no database or mail service.
 
+## Public discovery
+
+Set `SIRR_PUBLIC_SITE_URL` in the running web process to the public HTTPS origin of the website. Use a DNS name, optionally followed by a port. Omit credentials, paths, queries and fragments. Restart the web process after changing it. The standalone artifact can serve multiple deployments without recompiling. In Compose the value is passed through the web service environment. For `pnpm start` export the value in the shell.
+
+Keep this separate from `SIRR_PUBLIC_API_URL`. Request headers never set the canonical host. An empty or rejected value yields `noindex` pages, an empty sitemap and no absolute social URLs or structured data. Crawlers must be able to read the noindex directive. Keep private previews behind access controls.
+
+- Verify the canonical, reciprocal Arabic and English [language alternates](https://developers.google.com/search/docs/specialty/international/localized-versions) and English fallback for both home pages and each public section.
+- Inspect `/robots.txt` and `/sitemap.xml` for the expected origin and exactly 14 public URLs. Never add invite links, identifiers, chats, API routes or admin data. Search preferences provide no access control.
+- The [social cards](../brand/README.md) and Open Graph and Twitter metadata use the current locale. Home pages render answers and FAQ structured data from the same translations. Section pages include breadcrumbs. Keep statements about availability accurate in every language. [Structured data](https://developers.google.com/search/docs/appearance/structured-data/intro-structured-data) and [AI search guidance](https://developers.google.com/search/docs/appearance/ai-features) do not guarantee placement or citations.
+- Run `node scripts/check-runtime.mjs` after building. This checks separate API and site origins, rejected input, alternate links, crawler output, localized cards and visible answer parity without publishing anything. Run `node scripts/start-preview.mjs --check` to verify the served fonts, icons, static chunks, manifest and public routes.
+
 ## Container build
 
 Use the repository root with Docker Compose and Linux containers. The build installs the pinned workspace package manager, checks the frozen lockfile and builds both TypeScript services. The web image contains standalone Next.js and static assets. The API image contains the compiled server and production dependencies. Both run as the unprivileged Node user. Database and mail credentials have no role in this preview.

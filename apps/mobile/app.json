@@ -4,7 +4,36 @@
     "slug": "sirr",
     "version": "0.1.0",
     "platforms": ["android", "ios"],
-    "userInterfaceStyle": "light",
-    "backgroundColor": "#f8fafc"
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/brand/icon.png",
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/brand/adaptive-foreground.png",
+        "monochromeImage": "./assets/brand/adaptive-monochrome.png",
+        "backgroundColor": "#FFFFFF"
+      }
+    },
+    "ios": {
+      "icon": {
+        "light": "./assets/brand/icon.png",
+        "dark": "./assets/brand/icon-dark.png",
+        "tinted": "./assets/brand/icon-tinted.png"
+      }
+    },
+    "plugins": [
+      "expo-font",
+      "expo-image",
+      "expo-system-ui",
+      ["expo-splash-screen", {
+        "image": "./assets/brand/splash.png",
+        "imageWidth": 148,
+        "resizeMode": "contain",
+        "backgroundColor": "#F7F8FA",
+        "dark": {
+          "image": "./assets/brand/splash-dark.png",
+          "backgroundColor": "#14161C"
+        }
+      }]
+    ]
   }
 }
