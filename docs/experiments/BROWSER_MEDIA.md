@@ -65,3 +65,18 @@ The full pressure case exceeded the target twice in both channels. Keep 5 MB as 
 For the constrained trial, pass `1_000_000` as the fifth argument of `voiceTransfer`. This caps the encrypted object and the download buffer even when no length is declared. Deduct format overhead separately in the recorder. The default remains 5,000,000 bytes. This bounds a single buffer. Browser and codec allocations still require measurement on real hardware.
 
 The unit suite also interrupts a stalled read, cancels during encryption, releases a reservation returned after cancellation and retries a lost acknowledgment under a new signal. A late cancellation of the first attempt cannot remove the second attempt's reservation. Deletion is best effort. If the client never receives an upload ID, the server's staging expiry still applies.
+
+## Isolated playback measurement
+
+On Windows run `node scripts/spikes/voice-exchange.mjs --measure-receiver` with the managed build and each Chromium channel. The [sampler](../../scripts/spikes/sample-renderers.mjs) observes only the receiver browser's rendering processes. It starts before the authorized download and ends after verification, archiving, playback, pause and seek. The sender and unrelated account run in a different process. The fixture uses synthetic microphone input. The separate `--small` round trip includes both peers in one browser and sends 1,000,000 plaintext bytes, which exceed the constrained encrypted limit after framing.
+
+Measurements from 2026-12-30 are byte counts. Additional memory is peak minus the first reading.
+
+| Browser | Workload | Encrypted bytes | Renderers | Samples | Baseline | Peak | Additional |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Chrome 158 | Combined synthetic input | 1,000,157 | 2 | 12 | 156,495,872 | 164,995,072 | 8,499,200 |
+| Chrome 158 | Receiver playback | 12,226 | 2 | 14 | 172,335,104 | 185,810,944 | 13,475,840 |
+| Edge 159 | Combined synthetic input | 1,000,157 | 1 | 14 | 81,113,088 | 89,071,616 | 7,958,528 |
+| Edge 159 | Receiver playback | 12,473 | 2 | 15 | 141,303,808 | 154,767,360 | 13,463,552 |
+
+The short recording stayed below the 32 MiB additional working-set target on these runs. This sample excludes some codec and browser services and may miss brief peaks. The larger pressure sequence remains above target. Do not extrapolate these short desktop results to ten-minute recordings, physical Android devices, iOS or macOS. Record the [physical matrix](../requirements/QUALITY_TARGETS.md) separately before expanding support.
