@@ -6,7 +6,7 @@
   "scripts": {
     "start": "cross-env EXPO_NO_TELEMETRY=1 expo start",
     "typecheck": "tsc --noEmit",
-    "test": "cross-env EXPO_NO_TELEMETRY=1 EXPO_OFFLINE=1 expo export --platform android --max-workers 2"
+    "test": "node --test tests/fingerprint.test.mjs && cross-env EXPO_NO_TELEMETRY=1 EXPO_OFFLINE=1 expo export --platform android --max-workers 2"
   },
   "dependencies": {
     "expo": "58.1.5",
