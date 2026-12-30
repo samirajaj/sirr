@@ -32,6 +32,22 @@ for (const [ext, type] of [['.css', /text\/css/], ['.js', /javascript/]]) {
     assert.ok((await response.arrayBuffer()).byteLength > 0);
   }
 }
+const brand = [
+  ['/favicon.svg', /image\/svg/], ['/favicon.ico', /image\/(x-icon|vnd.microsoft.icon)/],
+  ...['apple-touch-icon', 'icon-192', 'icon-512', 'favicon-16', 'favicon-32', 'favicon-48', 'brand/share-en', 'brand/share-ar']
+    .map(name => ['/' + name + '.png', /image\/png/]),
+  ...['horizontal', 'horizontal-dark', 'symbol'].map(name => ['/brand/' + name + '.svg', /image\/svg/]),
+  ...['geist-latin-wght', 'geist-mono-latin-wght', ...[400, 600, 700].map(weight => 'ibm-plex-sans-arabic-arabic-' + weight)]
+    .map(name => ['/fonts/' + name + '.woff2', /font\/woff2/]),
+];
+for (const [file, type] of brand) {
+  const response = await request(web + file);
+  assert.match(response.headers.get('content-type'), type, file);
+  assert.ok((await response.arrayBuffer()).byteLength > 0, file);
+}
+const manifest = await (await request(web + '/site.webmanifest')).json();
+assert.equal(manifest.name, 'Sirr | سرّ');
+assert.equal(manifest.icons.length, 2);
 const health = await request(api + '/api/v1/health', { Origin: web });
 assert.equal(health.headers.get('access-control-allow-origin'), web);
 assert.deepEqual((await health.json()).capabilities, { messaging: false, endToEndEncryption: false });
@@ -41,4 +57,4 @@ for (const path of ['rooms', 'socket-ticket', 'verification/challenges']) {
   const response = await fetch(api + '/api/v1/' + path, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(5000) });
   assert.equal(response.status, 404, 'Experimental route exposed');
 }
-console.log('PASS 14 localized routes,', assets.size, 'assets, API origin, capability flags, CORS and experimental route isolation');
+console.log('PASS 14 localized routes,', assets.size, 'chunks,', brand.length, 'brand assets, API origin, capability flags, CORS and experimental route isolation');

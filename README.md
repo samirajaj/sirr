@@ -1,8 +1,15 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="apps/web/public/brand/horizontal-dark.svg">
+  <img alt="Sirr · سرّ" src="apps/web/public/brand/horizontal.svg" width="240">
+</picture>
+
 # Sirr (سرّ)
 
 An open-source, self-hostable messaging project for temporary private text rooms and persistent administrator-to-user conversations.
 
 **Status — early development.** The foundation preview provides bilingual public pages and an API liveness check. The planned messaging stack is TypeScript, Next.js, NestJS, PostgreSQL and Docker.
+
+See the [visual identity and asset kit](docs/brand/README.md) for artwork, colors, local fonts, mobile icons and social cards.
 
 ## Planned experience
 
@@ -45,9 +52,11 @@ Open `http://127.0.0.1:3000/en` for English or `http://127.0.0.1:3000/ar` for Ar
 
 Set `SIRR_PUBLIC_API_URL` on the running web service to select an HTTPS API origin without rebuilding. Plain HTTP is limited to loopback for development. See [runtime configuration](docs/architecture/adr/007-runtime-configuration.md) for origin routing and the public configuration boundary.
 
+Set `SIRR_PUBLIC_SITE_URL` only for the intended public HTTPS website. An empty value keeps previews out of the public sitemap and requests no indexing. See [public discovery](docs/deployment/FOUNDATION.md#public-discovery).
+
 ## Mobile starter
 
-The [React Native app](apps/mobile/App.tsx) uses Expo and TypeScript. It displays only the Sirr name in Arabic and English. It has no sign-in, messaging or backend connection.
+The [React Native app](apps/mobile/App.tsx) uses Expo and TypeScript. It displays a bilingual design preview with local fonts, the stacked logo and automatic light and dark themes. It has no sign-in, messaging or backend connection.
 
 After the workspace install, run `pnpm mobile` from the repository root. On a trusted Wi-Fi network, open the QR code on an Android phone with [Expo Go](https://docs.expo.dev/get-started/start-developing/) for SDK 58. Stop the development server with Ctrl+C. The web and API servers can stay off.
 

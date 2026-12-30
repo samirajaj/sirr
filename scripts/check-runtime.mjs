@@ -12,7 +12,7 @@ await new Promise(resolve => portProbe.close(resolve));
 for (const value of ['https://one.example.org', 'https://two.example.org:8443', 'invalid-marker']) {
   const child = spawn(process.execPath, ['.next/standalone/apps/web/server.js'], {
     cwd: new URL('../apps/web/', import.meta.url), stdio: ['ignore', 'inherit', 'inherit'],
-    env: { ...process.env, HOSTNAME: '127.0.0.1', PORT: String(port), NEXT_TELEMETRY_DISABLED: '1', SIRR_PUBLIC_API_URL: value, PRIVATE_TEST_VALUE: 'never-return-this' },
+    env: { ...process.env, HOSTNAME: '127.0.0.1', PORT: String(port), NEXT_TELEMETRY_DISABLED: '1', SIRR_PUBLIC_API_URL: value, SIRR_PUBLIC_SITE_URL: value.replace('https://', 'https://site.'), PRIVATE_TEST_VALUE: 'never-return-this' },
   });
   try {
     let response;
@@ -32,6 +32,66 @@ for (const value of ['https://one.example.org', 'https://two.example.org:8443', 
       assert.equal(response.status, 503);
       assert.deepEqual(body, { code: 'CONFIG_UNAVAILABLE' });
     }
+    const site = value.replace('https://', 'https://site.');
+    async function read(path) {
+      const result = await fetch('http://127.0.0.1:' + port + path, {
+        headers: { 'user-agent': 'Twitterbot', 'x-forwarded-host': 'untrusted.example' },
+        signal: AbortSignal.timeout(5000),
+      });
+      assert.equal(result.status, 200, path);
+      const content = await result.text();
+      assert.doesNotMatch(content, /untrusted\.example|invalid-marker|never-return-this/);
+      return content;
+    }
+
+    const sitemap = await read('/sitemap.xml');
+    const robots = await read('/robots.txt');
+    const published = site.startsWith('https:');
+    const entries = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), match => match[1]);
+    assert.equal(new Set(entries).size, published ? 14 : 0);
+    assert.equal(entries.length, published ? 14 : 0);
+    assert.equal(robots.includes('Sitemap:'), published);
+    if (published) assert.ok(robots.includes(site + '/sitemap.xml'));
+    assert.match(robots, /Disallow: \/api\//);
+    for (const lang of ['ar', 'en']) {
+      for (const suffix of ['', '/features', '/security', '/privacy', '/terms', '/download', '/self-hosting']) {
+        const path = '/' + lang + suffix;
+        const html = await read(path);
+        const head = html.split('</head>')[0];
+        if (!published) {
+          assert.match(head, /name="robots" content="noindex/);
+          assert.doesNotMatch(head, /rel="canonical"|property="og:url"/);
+          assert.doesNotMatch(html, /<script type="application\/ld\+json"/);
+          continue;
+        }
+        const canonical = site + path;
+        assert.ok(entries.includes(canonical), canonical);
+        assert.ok(head.includes('rel="canonical" href="' + canonical + '"'), path);
+        assert.match(head, /name="robots" content="index, follow"/);
+        for (const locale of ['en', 'ar', 'x-default']) {
+          const url = site + '/' + (locale === 'ar' ? 'ar' : 'en') + suffix;
+          assert.ok(head.toLowerCase().includes('hreflang="' + locale + '" href="' + url + '"'), url);
+          assert.ok(sitemap.includes('hreflang="' + locale + '" href="' + url + '"'), url);
+        }
+        assert.ok(head.includes('property="og:url" content="' + canonical + '"'));
+        for (const key of ['og:image', 'twitter:image']) {
+          assert.ok(head.includes('"' + key + '" content="' + site + '/brand/share-' + lang + '.png"'));
+        }
+        const json = html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)?.[1];
+        assert.ok(json, path);
+        const page = JSON.parse(json)['@graph'][1];
+        assert.equal(page.url, canonical);
+        assert.equal(page.inLanguage, lang);
+        if (suffix) assert.equal(page.breadcrumb.itemListElement[1].item, canonical);
+        else {
+          assert.equal(page.mainEntity.length, 5);
+          for (const item of page.mainEntity) {
+            assert.ok(html.includes('<summary>' + item.name + '</summary>'));
+            assert.ok(html.includes('<p>' + item.acceptedAnswer.text + '</p>'));
+          }
+        }
+      }
+    }
   } finally {
     if (child.exitCode === null) {
       const exit = once(child, 'exit');
@@ -40,4 +100,4 @@ for (const value of ['https://one.example.org', 'https://two.example.org:8443', 
     }
   }
 }
-console.log('PASS one Next build, two public origins and one rejected value');
+console.log('PASS one Next build, two distinct site/API origin pairs and one rejected value, 14 localized URLs and matching structured data');
