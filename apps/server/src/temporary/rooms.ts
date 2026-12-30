@@ -145,11 +145,15 @@ export class TemporaryRooms {
     return deadline;
   }
 
-  terminate(id: string, owner: string) {
+  assertOwner(id: string, owner: string) {
     this.assertActive(id);
     if (owner.length !== 43 || !timingSafeEqual(this.#rooms.get(id)!.owner, this.#digest('owner', owner))) {
       throw new RoomError('DENIED');
     }
+  }
+
+  terminate(id: string, owner: string) {
+    this.assertOwner(id, owner);
     this.#rooms.delete(id);
   }
 }

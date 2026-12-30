@@ -3,6 +3,7 @@ import { createServer as createSecureServer } from 'node:https';
 import { RoomError, TemporaryRooms } from './rooms.js';
 
 const statuses = { INVALID: 400, DENIED: 403, ENDED: 410, LIMITED: 429, UNAVAILABLE: 503 };
+export type LocalAssets = ReadonlyMap<string, { type: string; bytes: Uint8Array }>;
 
 async function body<K extends string>(req: IncomingMessage, fields: K[]): Promise<{
   [P in K]: P extends 'minutes' ? number : string
@@ -32,7 +33,7 @@ async function body<K extends string>(req: IncomingMessage, fields: K[]): Promis
 // Isolated listener for the loopback profile. No public bind, proxy trust,
 // client-supplied source, generic request logger or managed service imports.
 export async function listenForCreation(rooms: TemporaryRooms, sweepRelay: () => void = () => {},
-  tls?: { cert: string; key: string }) {
+  tls?: { cert: string; key: string }, assets?: LocalAssets) {
   let origin = '';
   const scheme = tls ? 'https://' : 'http://';
   let reset = 0;
@@ -45,7 +46,20 @@ export async function listenForCreation(rooms: TemporaryRooms, sweepRelay: () =>
     };
     try {
       const source = req.socket.remoteAddress;
-      if (!source || req.headers.origin !== origin || scheme + req.headers.host !== origin) throw new RoomError('DENIED');
+      if (!source || scheme + req.headers.host !== origin) throw new RoomError('DENIED');
+      if (tls && assets && req.method === 'GET') {
+        const asset = assets.get(req.url ?? '');
+        if (!asset || (req.headers.origin && req.headers.origin !== origin)) return reply(404);
+        res.writeHead(200, {
+          'Content-Type': asset.type, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
+          'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex, nofollow',
+          'Cross-Origin-Resource-Policy': 'same-origin',
+          'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self' wss://" +
+            req.headers.host + "; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        });
+        return res.end(asset.bytes);
+      }
+      if (req.headers.origin !== origin) throw new RoomError('DENIED');
       const now = performance.now();
       if (now >= reset) { reset = now + 1000; attempts = 0; }
       if (++attempts > 32) throw new RoomError('LIMITED');
