@@ -2,7 +2,7 @@
 
 [English website](https://sirr-website.vercel.app/en) · [الموقع بالعربية](https://sirr-website.vercel.app/ar) · [Self-hosting guide](docs/deployment/FOUNDATION.md) · [Releases](https://github.com/samirajaj/sirr/releases/latest)
 
-[![Sirr — open-source, self-hosted messaging in development](docs/brand/github-social-preview.png)](https://sirr-website.vercel.app/)
+[![Sirr — Self-hosted messaging.](docs/brand/github-social-preview.png)](https://sirr-website.vercel.app/)
 
 Sirr is an open-source messaging project you can host on your own server. It is designed for temporary group rooms and ongoing private conversations between an administrator and each user.
 
