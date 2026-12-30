@@ -1,10 +1,15 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
+import { ManagedConversation } from './managed-conversation';
+import { ManagedChat } from './managed-chat';
+import type { ManagedDevice, Pairing } from './managed-channel';
 import './local-rooms.css';
 import './local-accounts.css';
 
 const labels = {
   ar: {
+    pair: 'فتح المحادثة', leave: 'إغلاق المحادثة', ended: 'أُغلقت المحادثة. سجّل الدخول للتحقق من صلاحية الوصول مجددًا.',
+    trial: 'تستمر الجلسة المحلية حتى 15 دقيقة. تفقد هذه النافذة مفاتيح الرسائل عند إغلاق المحادثة.',
     title: 'الحسابات', note: 'تجربة محلية ببيانات وهمية فقط', login: 'تسجيل الدخول', logout: 'تسجيل الخروج',
     setup: 'إعداد المسؤول', code: 'رمز الإعداد من الطرفية', user: 'اسم المستخدم', password: 'كلمة المرور',
     fresh: 'كلمة مرور جديدة من 15 حرفًا على الأقل', confirm: 'تأكيد كلمة المرور', change: 'تغيير كلمة المرور',
@@ -20,6 +25,8 @@ const labels = {
     first: 'غيّر كلمة المرور المؤقتة خلال خمس دقائق. ستحتاج إلى تسجيل الدخول بكلمة المرور الجديدة.',
   },
   en: {
+    pair: 'Open conversation', leave: 'Close conversation', ended: 'Conversation closed. Sign in again to check access.',
+    trial: 'This local session lasts up to 15 minutes. Closing the conversation discards its message keys.',
     title: 'Accounts', note: 'Local trial · synthetic accounts only', login: 'Sign in', logout: 'Sign out',
     setup: 'Set up administrator', code: 'Setup code from your terminal', user: 'Username', password: 'Password',
     fresh: 'New password, at least 15 characters', confirm: 'Confirm password', change: 'Change password',
@@ -41,14 +48,15 @@ type Person = { id: string; login: string; enabled: boolean; room: string };
 type Action = 'disable' | 'enable' | 'reset';
 type Page = 'login' | 'setup' | 'change' | 'admin' | 'member';
 type Result = {
-  csrf?: string; authenticate?: unknown; register?: unknown;
+  chat?: Pairing; csrf?: string; authenticate?: unknown; register?: unknown;
   state?: 'change' | 'created' | 'changed'; admin?: boolean; accounts?: Person[]; temporary?: string;
 };
 
-function AccountApp({ register, authenticate }: { register: Factor; authenticate: Factor }) {
+function AccountApp({ register, authenticate, device }: { register: Factor; authenticate: Factor; device: ManagedDevice }) {
   const ar = document.documentElement.lang === 'ar';
   const t = ar ? labels.ar : labels.en;
   const [page, setPage] = useState<Page>('login');
+  const [chat, setChat] = useState<Person>();
   const [accounts, list] = useState<Person[]>([]);
   const [temporary, show] = useState('');
   const [message, notify] = useState('');
@@ -58,7 +66,7 @@ function AccountApp({ register, authenticate }: { register: Factor; authenticate
   const running = useRef(false);
   const alive = useRef(true);
   const anonymous = page === 'login' || page === 'setup';
-  function clear() { list([]); confirm(undefined); show(''); notify(''); }
+  function clear() { setChat(undefined); list([]); confirm(undefined); show(''); notify(''); }
 
   useEffect(() => {
     const hide = () => { alive.current = false; csrf.current = ''; clear(); setPage('login'); };
@@ -73,7 +81,7 @@ function AccountApp({ register, authenticate }: { register: Factor; authenticate
     return () => clearTimeout(timeout);
   }, [temporary]);
 
-  async function post(data: object): Promise<Result> {
+  const post = useCallback(async (data: object): Promise<Result> => {
     const response = await fetch('/account', { method: 'POST', headers: {
       'Content-Type': 'application/json', 'X-Sirr-CSRF': csrf.current,
     }, cache: 'no-store', credentials: 'same-origin', redirect: 'error', body: JSON.stringify(data) });
@@ -81,6 +89,25 @@ function AccountApp({ register, authenticate }: { register: Factor; authenticate
     const result = await response.json() as Result;
     if (result.csrf) csrf.current = result.csrf;
     return result;
+  }, []);
+
+  const call = useCallback(async (data: object) => {
+    let result = await post(data);
+    if (result.authenticate) result = await post({ op: 'assert', response: await authenticate({ optionsJSON: result.authenticate }) });
+    if (!result.chat) throw Error();
+    return result.chat;
+  }, [authenticate, post]);
+  const failed = useCallback(() => {
+    void post({ op: 'logout' }).catch(() => {});
+    clear();
+    setPage('login');
+    notify(t.ended);
+  }, [post, t]);
+  function open(person: Person) {
+    show('');
+    notify('');
+    confirm(undefined);
+    setChat(person);
   }
 
   async function run(op: string, values: object = {}) {
@@ -97,6 +124,7 @@ function AccountApp({ register, authenticate }: { register: Factor; authenticate
       if (result.authenticate) result = await post({ op: 'assert', response: await authenticate({ optionsJSON: result.authenticate }) });
       if (!alive.current) return;
       if (result.accounts) {
+        setChat(undefined);
         setPage(result.admin ? 'admin' : 'member');
         list(result.accounts);
         show(result.temporary ?? '');
@@ -106,7 +134,7 @@ function AccountApp({ register, authenticate }: { register: Factor; authenticate
         if (result.state && result.state !== 'change') notify(t[result.state]);
       }
     } catch {
-      if (op === 'logout' || op === 'list' || anonymous) {
+      if (op === 'logout' || op === 'list' || op === 'leave' || anonymous) {
         clear();
         csrf.current = '';
         setPage('login');
@@ -132,6 +160,7 @@ function AccountApp({ register, authenticate }: { register: Factor; authenticate
       </picture>
       <span>{t.note}</span>
       {anonymous ? <a href={ar ? '/en' : '/ar'}>{ar ? 'English' : 'العربية'}</a> :
+        chat ? <button className="exit" onClick={() => run('leave')} disabled={busy}>{t.leave}</button> :
         <button className="exit" onClick={() => run('logout')} disabled={busy}>{t.logout}</button>}
     </header>
     {anonymous && <nav>{(['login', 'setup'] as const).map(item =>
@@ -152,11 +181,20 @@ function AccountApp({ register, authenticate }: { register: Factor; authenticate
       {page !== 'login' && <label>{t.confirm}<input type="password" dir="auto" name="confirm" required autoComplete="off" /></label>}
       <button type="submit" disabled={busy}>{t[page]}</button>
     </form>}
-    {page === 'member' && <section className="panel">
+    {chat && <div className="pairing">
+      <p className="notice">{t.trial}</p>
+      <ManagedConversation locale={ar ? 'ar' : 'en'} scope={chat.room} administrator={page === 'admin'}>
+        <ManagedChat ar={ar} admin={page === 'admin'} login={chat.login} room={chat.room}
+          device={device} call={call} failed={failed} busy={busy}
+          disable={() => run('disable', { target: chat.id })} />
+      </ManagedConversation>
+    </div>}
+    {!chat && page === 'member' && <section className="panel">
       <h1>{t.personal}</h1><bdi>{accounts[0]?.login}</bdi><p>{t.private}</p>
-      <button disabled={busy} onClick={() => run('list')}>{t.refresh}</button>
+      {accounts[0] && <button disabled={busy} onClick={() => open(accounts[0]!)}>{t.pair}</button>}
+      <button className="light" disabled={busy} onClick={() => run('list')}>{t.refresh}</button>
     </section>}
-    {page === 'admin' && <div className="directory">
+    {!chat && page === 'admin' && <div className="directory">
       <div>
         <form className="panel" autoComplete="off" onSubmit={e => {
           e.preventDefault();
@@ -180,6 +218,7 @@ function AccountApp({ register, authenticate }: { register: Factor; authenticate
         {!accounts.length && <p>{t.empty}</p>}
         {accounts.map(person => <section key={person.id} className="person">
           <h2><bdi>{person.login}</bdi> <small>{person.enabled ? t.active : t.disabled}</small></h2>
+          {person.enabled && !pending && <button disabled={busy} onClick={() => open(person)}>{t.pair}</button>}
           {pending?.person.id === person.id ? <>
             <p>{t.warn}</p>
             <button disabled={busy} onClick={() => run(pending.op, { target: person.id })}>{t.approve}</button>
@@ -195,6 +234,6 @@ function AccountApp({ register, authenticate }: { register: Factor; authenticate
   </div>;
 }
 
-export function mount(register: Factor, authenticate: Factor) {
-  createRoot(document.querySelector('main')!).render(<AccountApp register={register} authenticate={authenticate} />);
+export function mount(register: Factor, authenticate: Factor, device: ManagedDevice) {
+  createRoot(document.querySelector('main')!).render(<AccountApp register={register} authenticate={authenticate} device={device} />);
 }

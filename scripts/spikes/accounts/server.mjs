@@ -1,13 +1,14 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { createServer } from 'node:https';
 import { createRequire } from 'node:module';
 import { readFile } from 'node:fs/promises';
-import { once } from 'node:events';
 import { resolve } from 'node:path';
+import { listenManaged } from '../../../apps/server/dist/managed/gateway.js';
+import { ManagedSessions } from '../../../apps/server/dist/managed/sessions.js';
 import { withTestDatabase } from '../../docker/conversations.mjs';
 import { loopbackTls } from '../loopback-tls.mjs';
 import { publicAssets, assetLoaders } from '../public-assets.mjs';
 import { directory, username, verifier } from './directory.mjs';
+import { pairing } from './pairing.mjs';
 
 const require = createRequire(resolve('.local/sirr-m0/package.json'));
 const webauthn = require('@simplewebauthn/server');
@@ -22,10 +23,13 @@ async function assets() {
     stdin: { resolveDir: resolve('apps/web'), contents: `
       import { mount } from './components/local-accounts';
       import { startRegistration, startAuthentication } from '@simplewebauthn/browser';
-      mount(startRegistration, startAuthentication);
+      import * as device from '../../scripts/spikes/device.mjs';
+      mount(startRegistration, startAuthentication, device);
     ` },
     bundle: true, minify: true, write: false, outdir: 'unused', jsx: 'automatic',
     nodePaths: [resolve('.local/sirr-m0/node_modules')], plugins: [publicAssets], loader: assetLoaders,
+    external: ['@hpke/chacha20poly1305', '@hpke/dhkem-x448', '@hpke/ml-kem', '@hpke/hybridkem-x-wing',
+      '@noble/ciphers/*', '@noble/post-quantum/*', 'node:crypto'],
     define: { 'process.env.NODE_ENV': '"production"' },
   });
   const result = new Map();
@@ -46,7 +50,7 @@ async function assets() {
   return result;
 }
 
-function accountAccess(db, origin, setupCode) {
+function accountAccess(db, origin, setupCode, pairs) {
   let setup = hash(setupCode);
   const setupUntil = performance.now() + 10 * minute;
   let credential;
@@ -61,6 +65,13 @@ function accountAccess(db, origin, setupCode) {
   };
   return async (session, data) => {
     if (data.op === 'logout') return { rotate: true };
+    if (data.op === 'leave') {
+      delete session.pending;
+      await pairs.leave(session);
+      return db.list(session.actor);
+    }
+    if (data.op === 'chat') return pairs.step(session, data);
+    if (data.op === 'pair' && !session.actor?.admin) return pairs.join(session, data.target);
     if (data.op === 'setup') {
       limit('*');
       if (session.actor || credential || performance.now() >= setupUntil || !match(data.code, setup)) deny();
@@ -101,7 +112,10 @@ function accountAccess(db, origin, setupCode) {
       credential.counter = result.authenticationInfo.newCounter;
       if (action.op === 'login') return { rotate: true, actor: action.actor, ...await db.list(action.actor) };
       if (session.actor !== action.actor) deny();
-      return { ...await db.manage(session.actor, action), ...await db.list(session.actor) };
+      if (action.op === 'pair') return pairs.join(session, action.target);
+      const change = await db.manage(session.actor, action);
+      if (action.op !== 'provision') await pairs.sweep(action.target);
+      return { ...change, ...await db.list(session.actor) };
     }
     if (data.op === 'change') {
       await db.change(session.actor, data.password);
@@ -116,7 +130,7 @@ function accountAccess(db, origin, setupCode) {
       actor = await db.authenticate(data.name, data.password);
       if (actor.temporary) return { rotate: true, actor, state: 'change' };
       if (!actor.admin) return { rotate: true, actor, ...await db.list(actor) };
-    } else if (!actor?.admin || !['provision', 'reset', 'enable', 'disable'].includes(data.op)) deny();
+    } else if (!actor?.admin || !['provision', 'reset', 'enable', 'disable', 'pair'].includes(data.op)) deny();
     if (!credential) deny();
     const options = await webauthn.generateAuthenticationOptions({
       rpID, allowCredentials: [{ id: credential.id }], userVerification: 'required',
@@ -133,13 +147,15 @@ export async function withLocalAccounts(run) {
     const db = await directory(pool);
     const sessions = new Map();
     const setup = random();
-    const server = createServer({ ...loopbackTls(), requestTimeout: 10_000, headersTimeout: 5000 }, async (req, res) => {
+    const managed = new ManagedSessions();
+    const pairs = pairing(db, managed);
+    const site = async (req, res) => {
       res.setHeader('Cache-Control', 'no-store');
       res.setHeader('Referrer-Policy', 'no-referrer');
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('X-Robots-Tag', 'noindex, nofollow');
       res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; " +
-        "font-src data:; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'");
+        "media-src blob:; font-src data:; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'");
       let held;
       try {
         if ('https://' + req.headers.host !== origin) deny();
@@ -162,8 +178,9 @@ export async function withLocalAccounts(run) {
         const cookies = (req.headers.cookie ?? '').split(';').map(s => s.trim()).filter(s => s.startsWith('__Host-account='));
         const key = cookies.length === 1 ? hash(cookies[0].slice('__Host-account='.length)).toString('hex') : '';
         const session = sessions.get(key);
-        const rotate = actor => {
+        const rotate = async actor => {
           sessions.delete(key);
+          await pairs.leave(session);
           if (sessions.size >= 128) deny();
           const token = random(), csrf = random(), start = performance.now();
           sessions.set(hash(token).toString('hex'), { actor, csrf: hash(csrf), idle: start + 15 * minute,
@@ -174,15 +191,16 @@ export async function withLocalAccounts(run) {
         let result;
         if (data.op === 'start') {
           if (session?.busy) deny();
-          result = { csrf: rotate(null) };
+          result = { csrf: await rotate(null) };
         } else {
           if (!session || session.busy || !match(req.headers['x-sirr-csrf'], session.csrf)) deny();
           session.busy = true;
           held = session;
           session.idle = now + 15 * minute;
-          const { rotate: replace, actor, ...response } = await access(session, data);
+          const { rotate: replace, actor, cookie, ...response } = await access(session, data);
           if (sessions.get(key) !== session || performance.now() >= session.until) deny();
-          result = replace ? { ...response, csrf: rotate(actor) } : response;
+          if (cookie) res.setHeader('Set-Cookie', cookie);
+          result = replace ? { ...response, csrf: await rotate(actor) } : response;
         }
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(result));
@@ -190,14 +208,15 @@ export async function withLocalAccounts(run) {
         res.writeHead(403, { 'Content-Type': 'application/json' });
         res.end('{"code":"DENIED"}');
       } finally { if (held) held.busy = false; }
-    });
-    server.maxConnections = 32;
-    server.listen(0, '127.0.0.1');
-    await once(server, 'listening');
-    const origin = 'https://localhost:' + server.address().port;
-    const access = accountAccess(db, origin, setup);
+    };
+    const gateway = await listenManaged(pool, managed, undefined, loopbackTls(), site);
+    const { origin } = gateway;
+    const access = accountAccess(db, origin, setup, pairs);
+    const timer = setInterval(() => void pairs.sweep().catch(() => {
+      console.warn('Device cleanup unavailable');
+    }), 1000).unref();
     try { await run({ origin, setup, pool }); }
-    finally { sessions.clear(); await new Promise(resolve => server.close(resolve)); }
+    finally { clearInterval(timer); sessions.clear(); await gateway.close(); }
   });
 }
 

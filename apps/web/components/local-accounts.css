@@ -1,4 +1,18 @@
 .accounts { padding-bottom: 2rem; }
+.pairing > section[lang] { display: grid; max-width: 32rem; margin: auto; gap: 1.25rem;
+  padding: clamp(1rem, 4vw, 2rem); background: var(--surface); border-radius: 1.5rem; border: 1px solid var(--line); }
+.pairing .status h1 { min-width: 0; overflow-wrap: anywhere; }
+.pairing .transcript article { min-width: 0; }
+.pairing .transcript audio { max-width: 100%; }
+.pairing .composer { margin-bottom: .75rem; }
+.pairing .chat button { overflow-wrap: anywhere; }
+@media (max-width: 24rem) {
+  .accounts header { display: grid; grid-template-columns: auto 1fr; padding-block: .5rem; gap: .25rem .75rem; }
+  .accounts header span { order: 1; grid-column: 1/-1; border: 0; padding: 0; text-align: center; }
+  .accounts header a { justify-self: end; }
+  .pairing .transcript { height: max(10rem, 100dvh - 29rem); }
+  .pairing .composer button { padding-inline: .5rem; font-size: .9rem; }
+}
 .accounts header .exit { margin-inline-start: auto; }
 .notice { margin: 0 auto 1rem; text-align: center; max-width: 32rem; }
 .directory { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: clamp(1.5rem,5vw,4rem); }

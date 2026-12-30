@@ -16,7 +16,8 @@ const uploads = new RegExp('^/api/v1/conversations/(' + uuid + ')/uploads(?:/(' 
 
 // Private integration listener. No public bind, login, bootstrap or test backdoor.
 export async function listenManaged(pool: Pool, sessions: ManagedSessions, objects = new PrivateObjects(pool),
-  tls?: { cert: string; key: string }) {
+  tls?: { cert: string; key: string }, site?: RequestListener) {
+  if (site && !tls) throw new Error('Loopback account UI requires HTTPS');
   let origin = '';
   const scheme = tls ? 'https://' : 'http://';
   const store: ManagedAccessStore = {
@@ -33,8 +34,9 @@ export async function listenManaged(pool: Pool, sessions: ManagedSessions, objec
       res.end(JSON.stringify(data));
     };
     try {
-      if (scheme + req.headers.host !== origin ||
-          (req.headers.origin !== origin && (req.method !== 'GET' || req.headers['sec-fetch-site'] !== 'same-origin'))) {
+      if (scheme + req.headers.host !== origin) throw new Error('DENIED');
+      if (site && !req.url?.startsWith('/api/')) return site(req, res);
+      if (req.headers.origin !== origin && (req.method !== 'GET' || req.headers['sec-fetch-site'] !== 'same-origin')) {
         throw new Error('DENIED');
       }
       const handle = sessions.handle(req.headers.cookie);
@@ -93,7 +95,7 @@ export async function listenManaged(pool: Pool, sessions: ManagedSessions, objec
   };
   const limits = { requestTimeout: 10_000, headersTimeout: 5000 };
   const server = tls ? createSecureServer({ ...limits, ...tls }, listener) : createServer(limits, listener);
-  server.maxConnections = 128;
+  server.maxConnections = site ? 32 : 128;
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 4096, perMessageDeflate: false });
   const subscribed = new Map<WebSocket, { handle: string; id: string }>();
   server.on('upgrade', (req, connection, head) => {
@@ -148,7 +150,7 @@ export async function listenManaged(pool: Pool, sessions: ManagedSessions, objec
   });
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('Unavailable');
-  origin = scheme + '127.0.0.1:' + address.port;
+  origin = scheme + (site ? 'localhost:' : '127.0.0.1:') + address.port;
   const heartbeat = setInterval(() => void refresh(), 15_000).unref();
   const sweep = setInterval(() => void objects.sweep().catch(() => {
     console.warn('Private object cleanup unavailable');

@@ -76,6 +76,25 @@ export async function directory(pool) {
 
   return {
     bootstrap: password => transaction(pool, client => create(client, 'admin', password, null)),
+    enroll(room, participants, validate) {
+      return transaction(pool, async client => {
+        await client.query('SELECT id FROM managed.accounts WHERE id=$1 OR conversation_id=$2 ORDER BY id FOR UPDATE',
+          [participants[0].actor.id, room]);
+        for (const { actor, device } of participants) {
+          await check(client, actor);
+          await client.query('INSERT INTO managed.devices(id,account_id,authorized) VALUES ($1,$2,true)', [device, actor.id]);
+          await client.query('SELECT managed.enroll_future($1,$2,$3,$4)', [actor.id, actor.generation, device, room]);
+        }
+        validate();
+      });
+    },
+    revoke: devices => pool.query('UPDATE managed.devices SET authorized=false WHERE id=ANY($1::uuid[])', [devices]),
+    async checkDevices(room, peers) {
+      const [a, b] = peers;
+      const result = await pool.query('SELECT managed.can_access($1,$2,$3,$7) AND managed.can_access($4,$5,$6,$7) AS ok',
+        [a.actor.id, a.actor.generation, a.device, b.actor.id, b.actor.generation, b.device, room]);
+      if (!result.rows[0]?.ok) deny();
+    },
     async authenticate(name, password) {
       const { rows: [row] } = await pool.query(
         'SELECT a.id, a.enabled, a.generation, a.is_admin AS admin, c.nonce, c.digest, ' +
@@ -136,6 +155,7 @@ export async function directory(pool) {
             'enabled=CASE WHEN $3 THEN enabled ELSE $4 END WHERE id=$1 AND administrator_id=$2 AND NOT is_admin',
             [target, principal.id, op === 'reset', op === 'enable']);
           if (result.rowCount !== 1) deny();
+          await client.query('UPDATE managed.devices SET authorized=false WHERE account_id=$1 AND authorized', [target]);
           await client.query('DELETE FROM managed.history_requests WHERE account_id=$1', [target]);
           await client.query('DELETE FROM managed.objects WHERE account_id=$1 AND expires_at IS NOT NULL', [target]);
           if (op === 'reset') {
