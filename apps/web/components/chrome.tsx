@@ -1,33 +1,46 @@
 import Link from 'next/link';
-import { getDictionary, sections, type Locale } from '@sirr/i18n';
+import { getDictionary, type Locale, type Section } from '@sirr/i18n';
+import { repository } from '../lib/links';
 import { LanguageSwitch } from './language-switch';
 import { ThemeToggle } from './theme-toggle';
 
-export function Header({ locale }: { locale: Locale }) {
+function Brand({ locale }: { locale: Locale }) {
   const copy = getDictionary(locale);
+  return <Link className="brand" href={`/${locale}`} aria-label={`${copy.name} · ${copy.nav.home}`} />;
+}
+
+export function Header({ locale }: { locale: Locale }) {
+  const { nav } = getDictionary(locale);
   return <header className="site-header wrap">
-    <Link className="brand" href={`/${locale}`} aria-label={`Sirr · ${copy.nav.home}`} />
-    <nav className="main-nav" aria-label={copy.nav.home}>
-      <Link href={`/${locale}#modes`}>{copy.nav.modes}</Link>
-      <Link href={`/${locale}#development`}>{copy.nav.development}</Link>
-      <Link href={`/${locale}/security`}>{copy.nav.security}</Link>
-      <Link href={`/${locale}#faq`}>{copy.faq.title}</Link>
+    <Brand locale={locale} />
+    <nav className="main-nav" aria-label={nav.home}>
+      <Link href={`/${locale}#modes`}>{nav.modes}</Link>
+      <Link href={`/${locale}/privacy`}>{nav.privacy}</Link>
+      <Link href={`/${locale}/download`}>{nav.android}</Link>
+      <Link href={`/${locale}#faq`}>{nav.faq}</Link>
     </nav>
     <div className="header-tools">
-      <LanguageSwitch locale={locale} label={copy.nav.language} />
-      <ThemeToggle label={copy.nav.theme} />
-      <a className="source-link" href="https://github.com/samirajaj/sirr">{copy.nav.source}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11" /></svg></a>
+      <LanguageSwitch locale={locale} label={nav.language} />
+      <ThemeToggle label={nav.theme} />
+      <a className="source-link" href={repository}>{nav.source}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11" /></svg></a>
     </div>
   </header>;
 }
 
 export function Footer({ locale }: { locale: Locale }) {
-  const copy = getDictionary(locale);
+  const { nav, footer } = getDictionary(locale);
+  const link = (section: Section) => <Link href={`/${locale}/${section}`}>{footer.links[section]}</Link>;
   return <footer className="site-footer wrap">
-    <div><span className="brand" aria-hidden="true" /><p className="footer-tagline">{copy.footer.text}</p><p className="muted">{copy.footer.copyright}</p></div>
-    <nav aria-label={copy.footer.text} className="footer-links">
-      {sections.map(section => <Link key={section} href={`/${locale}/${section}`}>{copy.pages[section].title}</Link>)}
-      <a href="https://github.com/samirajaj/sirr/blob/main/LICENSE">{copy.footer.license}</a>
+    <div><Brand locale={locale} /><p>{footer.text}</p></div>
+    <nav aria-label={footer.product}>
+      <strong>{footer.product}</strong>{link('features')}{link('download')}<Link href={`/${locale}#faq`}>{nav.faq}</Link>
+    </nav>
+    <nav aria-label={footer.project}>
+      <strong>{footer.project}</strong>{link('self-hosting')}<a href={repository}>{nav.source}</a>
+      <a href={repository + '/blob/main/LICENSE'}>{footer.license}</a>
+    </nav>
+    <nav aria-label={footer.legal}>
+      <strong>{footer.legal}</strong>{link('privacy')}{link('security')}{link('terms')}
     </nav>
   </footer>;
 }
