@@ -9,10 +9,22 @@ await once(portProbe, 'listening');
 const { port } = portProbe.address();
 await new Promise(resolve => portProbe.close(resolve));
 
-for (const value of ['https://one.example.org', 'https://two.example.org:8443', 'invalid-marker']) {
+const profiles = [
+  { api: 'https://one.example.org', site: 'https://site.one.example.org' },
+  { api: 'https://two.example.org:8443', site: 'https://site.two.example.org:8443' },
+  { api: 'invalid-marker', site: 'invalid-marker' },
+  { vercel: true, site: 'https://sirr-website.vercel.app' },
+  { vercel: true, site: '' },
+];
+for (const { api, site, vercel } of profiles) {
+  const env = {
+    ...process.env, HOSTNAME: '127.0.0.1', PORT: String(port), NEXT_TELEMETRY_DISABLED: '1',
+    SIRR_PUBLIC_SITE_URL: site, VERCEL: vercel ? '1' : '0', PRIVATE_TEST_VALUE: 'never-return-this',
+  };
+  if (api === undefined) delete env.SIRR_PUBLIC_API_URL;
+  else env.SIRR_PUBLIC_API_URL = api;
   const child = spawn(process.execPath, ['.next/standalone/apps/web/server.js'], {
-    cwd: new URL('../apps/web/', import.meta.url), stdio: ['ignore', 'inherit', 'inherit'],
-    env: { ...process.env, HOSTNAME: '127.0.0.1', PORT: String(port), NEXT_TELEMETRY_DISABLED: '1', SIRR_PUBLIC_API_URL: value, SIRR_PUBLIC_SITE_URL: value.replace('https://', 'https://site.'), PRIVATE_TEST_VALUE: 'never-return-this' },
+    cwd: new URL('../apps/web/', import.meta.url), stdio: ['ignore', 'inherit', 'inherit'], env,
   });
   try {
     let response;
@@ -25,14 +37,13 @@ for (const value of ['https://one.example.org', 'https://two.example.org:8443', 
     assert.match(response.headers.get('cache-control'), /no-store/);
     assert.equal(response.headers.get('x-robots-tag'), 'noindex');
     const body = await response.json();
-    if (value.startsWith('https:')) {
+    if (api !== 'invalid-marker') {
       assert.equal(response.status, 200);
-      assert.deepEqual(body, { appName: 'Sirr', stage: 'foundation', apiBaseUrl: value });
+      assert.deepEqual(body, { appName: 'Sirr', stage: 'foundation', apiBaseUrl: api ?? '' });
     } else {
       assert.equal(response.status, 503);
       assert.deepEqual(body, { code: 'CONFIG_UNAVAILABLE' });
     }
-    const site = value.replace('https://', 'https://site.');
     async function read(path) {
       const result = await fetch('http://127.0.0.1:' + port + path, {
         headers: { 'user-agent': 'Twitterbot', 'x-forwarded-host': 'untrusted.example' },
@@ -110,4 +121,4 @@ for (const value of ['https://one.example.org', 'https://two.example.org:8443', 
     }
   }
 }
-console.log('PASS one Next build, two distinct site/API origin pairs and one rejected value, 14 localized URLs and matching structured data');
+console.log('PASS one Next build, split origins, invalid configuration, Vercel production and preview, 14 localized URLs and matching structured data');
