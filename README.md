@@ -7,7 +7,9 @@
 
 An open-source, self-hostable messaging project for temporary private text rooms and persistent administrator-to-user conversations.
 
-**Status — early development.** The foundation preview provides bilingual public pages and an API liveness check. The planned messaging stack is TypeScript, Next.js, NestJS, PostgreSQL and Docker.
+**Messaging is in development.** The public site illustrates temporary rooms and ongoing conversations. The self-hosting page includes an optional API connection check. The planned messaging stack is TypeScript, Next.js, NestJS, PostgreSQL and Docker.
+
+The [official releases page](https://github.com/samirajaj/sirr/releases/latest) will carry the signed Android app when it is available. No APK has been published yet.
 
 See the [visual identity and asset kit](docs/brand/README.md) for artwork, colors, local fonts, mobile icons and social cards.
 

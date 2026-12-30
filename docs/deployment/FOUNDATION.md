@@ -19,6 +19,14 @@ Keep this separate from `SIRR_PUBLIC_API_URL`. Request headers never set the can
 - The [social cards](../brand/README.md) and Open Graph and Twitter metadata use the current locale. Home pages render answers and FAQ structured data from the same translations. Section pages include breadcrumbs. Keep statements about availability accurate in every language. [Structured data](https://developers.google.com/search/docs/appearance/structured-data/intro-structured-data) and [AI search guidance](https://developers.google.com/search/docs/appearance/ai-features) do not guarantee placement or citations.
 - Run `node scripts/check-runtime.mjs` after building. This checks separate API and site origins, rejected input, alternate links, crawler output, localized cards and visible answer parity without publishing anything. Run `node scripts/start-preview.mjs --check` to verify the served fonts, icons, static chunks, manifest and public routes.
 
+## Android release link
+
+Both home pages and the Android detail pages link to the [latest GitHub release](https://github.com/samirajaj/sirr/releases/latest). This is a [repository-level link](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases). Before the first release it leads to the releases list. The site makes no GitHub API request to render these pages and presents no installer, version or release date.
+
+When publishing the first signed Android build, include its version, release notes, APK and checksum. Confirm that the intended stable Android release is marked latest. If other platforms start shipping independently, select an Android-specific destination before advertising a download. Update the availability text in both dictionaries and the share cards together. Check the destination from both the landing and download pages before going live.
+
+The server connection check is under self-hosting. Opening the landing page or the illustrative chat does not contact the API.
+
 ## Container build
 
 Use the repository root with Docker Compose and Linux containers. The build installs the pinned workspace package manager, checks the frozen lockfile and builds both TypeScript services. The web image contains standalone Next.js and static assets. The API image contains the compiled server and production dependencies. Both run as the unprivileged Node user. Database and mail credentials have no role in this preview.
