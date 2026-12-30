@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { publicAssets, assetLoaders } from './public-assets.mjs';
 import { withConversations } from '../docker/conversations.mjs';
+import { sampleRenderers } from './sample-renderers.mjs';
 import { loopbackTls } from './loopback-tls.mjs';
 import { withTestProfile } from './browser-profile.mjs';
 
@@ -138,19 +139,28 @@ await withConversations(async ({ pool, admin, member, other, origin }) => {
     const file = 'conversations/' + room + '/attachments/' + id + '/content';
     const third = await setup(other);
     assert.equal(await third.page.evaluate(async file => (await fetch('/api/v1/' + file)).status, file), 404);
-    await receiver.page.getByRole('button', { name: 'Load voice message' }).click();
-    await receiver.page.locator('audio').evaluate(async audio => {
-      audio.muted = true;
-      await audio.play();
-      await new Promise(resolve => setTimeout(resolve, 250));
-      audio.pause();
-      if (audio.currentTime <= 0) throw new Error('Playback stalled');
-      audio.currentTime = 1.5;
-    });
-    await receiver.page.waitForFunction(() => {
-      const audio = document.querySelector('audio');
-      return audio.paused && !audio.seeking && Math.abs(audio.currentTime - 1.5) < 0.1;
-    });
+    const play = async () => {
+      await receiver.page.getByRole('button', { name: 'Load voice message' }).click();
+      await receiver.page.locator('audio').evaluate(async audio => {
+        audio.muted = true;
+        await audio.play();
+        await new Promise(resolve => setTimeout(resolve, 250));
+        audio.pause();
+        if (audio.currentTime <= 0) throw new Error('Playback stalled');
+        audio.currentTime = 1.5;
+      });
+      await receiver.page.waitForFunction(() => {
+        const audio = document.querySelector('audio');
+        return audio.paused && !audio.seeking && Math.abs(audio.currentTime - 1.5) < 0.1;
+      });
+      const { rows: [stored] } = await pool.query(
+        'SELECT octet_length(ciphertext) AS size FROM managed.objects WHERE id=$1', [id]);
+      assert.ok(stored.size > 0 && stored.size <= 1_000_000);
+      return { scenario: 'receiver-playback', wireBytes: stored.size };
+    };
+    if (process.argv.includes('--measure-receiver')) {
+      await sampleRenderers(receiver.page.context().browser(), play);
+    } else await play();
     const audioHash = p => p.evaluate(async () => {
       const audio = document.querySelector('audio');
       const bytes = await (await fetch(audio.src)).arrayBuffer();
