@@ -9,7 +9,7 @@ import { withProject } from './probe.mjs';
 const { Pool } = createRequire(new URL('../../apps/server/package.json', import.meta.url))('pg');
 const migrations = new URL('../../apps/server/migrations/', import.meta.url);
 
-export async function withConversations(check, limits = [], tls) {
+export async function withTestDatabase(run) {
   await withProject(new URL('../../compose.dev.yml', import.meta.url), {
     POSTGRES_PORT: '0', POSTGRES_USER: 'sirr_dev', POSTGRES_DB: 'sirr_dev',
   }, async (compose, docker, password) => {
@@ -19,12 +19,20 @@ export async function withConversations(check, limits = [], tls) {
     const connect = database => new Pool({ host: '127.0.0.1', port: Number(address.split(':')[1]), password,
       database, user: 'sirr_dev', max: 4, connectionTimeoutMillis: 5000, statement_timeout: 5000 });
     const pool = connect('sirr_dev');
-    const sessions = new ManagedSessions();
-    let listener;
     try {
       for (const file of readdirSync(migrations).filter(name => name.endsWith('.sql')).sort()) {
         await pool.query(readFileSync(new URL(file, migrations), 'utf8'));
       }
+      await run({ pool, compose, docker, connect });
+    } finally { await pool.end(); }
+  });
+}
+
+export async function withConversations(check, limits = [], tls) {
+  await withTestDatabase(async ({ pool, compose, docker, connect }) => {
+    const sessions = new ManagedSessions();
+    let listener;
+    try {
       async function provision(login, admin) {
         const { rows: [account] } = await pool.query(
           'INSERT INTO managed.accounts (login,is_admin,enabled,administrator_id,conversation_id) ' +
@@ -57,7 +65,6 @@ export async function withConversations(check, limits = [], tls) {
       await check({ pool, admin, member, other, request, sessions, ...listener, compose, docker, connect, objects });
     } finally {
       await listener?.close();
-      await pool.end();
     }
   });
 }

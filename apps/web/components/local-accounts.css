@@ -1,0 +1,18 @@
+.accounts { padding-bottom: 2rem; }
+.accounts header .exit { margin-inline-start: auto; }
+.notice { margin: 0 auto 1rem; text-align: center; max-width: 32rem; }
+.directory { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: clamp(1.5rem,5vw,4rem); }
+.directory .panel { padding: 1.4rem; }
+.directory .panel + .panel { margin-top: 1rem; }
+.directoryList > h1 { margin-bottom: 1rem; }
+.directoryList > button { margin-top: 1rem; }
+.person { padding: 1rem 0; border-top: 1px solid var(--line); }
+.person small { font-size: .9rem; color: var(--muted); font-weight: 400; }
+.person bdi { overflow-wrap: anywhere; }
+.person button { margin-block-start: .75rem; margin-inline-end: .5rem; }
+.person p { margin-block-start: .5rem; }
+@media (max-width: 46rem) {
+  .directory { grid-template-columns: minmax(0,1fr); }
+  .directoryList { width: min(100%,32rem); margin: auto; }
+  .accounts header button { font-size: .875rem; padding-inline: .25rem; }
+}
