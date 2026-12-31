@@ -40,9 +40,9 @@ const en: Dictionary = {
   hero: {
     shareAlt: 'sirr · Temporary and private conversations, with ease. Open-source messaging in development.',
     first: 'You decide when', second: 'the chat ends.',
-    description: 'Invite a group with a link. Set a time for the room to close, or end it as soon as you’re done. Guests won’t need an account.',
+    description: 'Set a time for your room to close and invite each guest with a private link. You can end the conversation early, too.',
     primary: 'How it works', secondary: 'Android app',
-    note: 'Invited accounts can try one-to-one text chat on the web.',
+    note: 'Invited accounts can try text chat and host rooms on a shared local network.',
   },
   example: {
     caption: 'A preview of a temporary room', room: 'Book club', people: '3 members',
@@ -56,7 +56,7 @@ const en: Dictionary = {
   modes: {
     title: 'What happens after you leave?',
     ephemeral: 'A room for the moment',
-    group: 'Planning a meetup? Share one invitation with the group. Once the room closes, there’s no message history to reopen.',
+    group: 'On the same Wi-Fi? Invite up to seven guests with individual links. When the host leaves, the room closes and there’s no history to reopen.',
     managed: 'A conversation you can return to',
     individual: 'For ongoing support, each person gets a separate conversation with the service administrator. Both can return to their shared history.',
     more: 'Compare the two conversations',
@@ -73,7 +73,7 @@ const en: Dictionary = {
   },
   faq: { title: 'Frequently asked questions', items: [
     { question: 'Can I use sirr today?', answer: 'If you have a test account, sign in to exchange text messages with the administrator. The Android app is still in development.' },
-    { question: 'Will guests need an account?', answer: 'For a temporary room, guests will join through an invitation link. Ongoing conversations will require an account created by the service administrator.' },
+    { question: 'Do guests need an account?', answer: 'Guests need an invitation link and a private way to return a reply code. Hosting a room or messaging the administrator requires a test account.' },
     { question: 'What happens when a room closes?', answer: 'The room will stop accepting messages and its history won’t be available to reopen. Anyone in the room can still keep a copy of what they saw.' },
     { question: 'Who will read my one-to-one messages?', answer: 'The service administrator is the other person in this conversation. Other users will each have a separate conversation with that administrator.' },
     { question: 'Can I run sirr on my own server?', answer: 'You can run this website and its server locally from the public repository. Hosting a live messaging service will require further testing and security review.' },
@@ -94,8 +94,8 @@ const en: Dictionary = {
       title: 'How conversations work',
       intro: 'Choose a temporary room to coordinate with a group, or an ongoing conversation to stay in touch with the person running the service. The one-to-one text trial is available by invitation.',
       points: [
-        'A temporary room starts with a link. The person who creates it sets a closing time and can close it earlier for everyone.',
-        'Temporary rooms are designed for live text. Guests who are offline will miss messages sent while they’re away.',
+        'The host sets a closing time and creates a link for each guest. Everyone must be on the same local network with direct connections allowed.',
+        'The host’s browser forwards live text to the other guests. Late arrivals cannot see earlier messages. Closing the host tab ends the room.',
         'An ongoing conversation is between one account holder and the service administrator. You can reopen text history in the same browser. Voice notes and attachments are planned.',
       ],
     },
@@ -113,7 +113,7 @@ const en: Dictionary = {
       intro: 'Text chat with the administrator is available by invitation. Use a test username and a unique password.',
       points: [
         'The account service stores usernames, password hashes, public passkey data and account events. It uses a secure session cookie. Test records stay in the development database until the operator removes them.',
-        'A temporary room is designed to close without a lasting chat history. Closing a room cannot remove copies that participants made themselves.',
+        'Room invitations and reply codes can reveal local network details. Messages pass through the host’s browser. Closing the room clears the page, but participants can keep copies.',
         'The service stores encrypted messages, public keys, sender IDs and timestamps until operator removal. Your browser keeps a device key. Clearing browser data or replacing the device may permanently cut off earlier history.',
         'This site uses local fonts and no analytics. Your display preference stays in your browser. An optional connection check on the self-hosting page contacts the configured server.',
       ],
@@ -161,9 +161,9 @@ const ar: Dictionary = {
   hero: {
     shareAlt: 'سرّ · محادثات آمنة ومؤقتة بسهولة وخصوصية. مشروع مراسلة مفتوح المصدر قيد التطوير.',
     first: 'أنت تحدّد متى', second: 'تنتهي المحادثة.',
-    description: 'ادعُ مجموعتك برابط، وحدّد وقتًا لإغلاق الغرفة أو أغلقها بنفسك عند انتهاء الحديث. لن يحتاج ضيوفك إلى إنشاء حساب.',
+    description: 'حدّد موعد إغلاق الغرفة وأرسل لكل ضيف رابطًا خاصًا. يمكنك إنهاء المحادثة للجميع قبل الموعد أيضًا.',
     primary: 'كيف يعمل سرّ؟', secondary: 'تطبيق أندرويد',
-    note: 'المحادثات الفردية متاحة للتجربة على الويب بدعوة من المسؤول.',
+    note: 'تتيح حسابات التجربة المراسلة الفردية واستضافة غرف على شبكة محلية مشتركة.',
   },
   example: {
     caption: 'تصوّر لغرفة مؤقتة', room: 'نادي القراءة', people: '٣ مشاركين',
@@ -177,7 +177,7 @@ const ar: Dictionary = {
   modes: {
     title: 'ماذا يحدث بعد انتهاء الحديث؟',
     ephemeral: 'غرفة لوقت محدّد',
-    group: 'تخطّط للقاء مع أصدقائك؟ يكفي رابط واحد لجمعهم في غرفة. عند إغلاقها تنتهي المحادثة، ولا يبقى سجلّ يمكن الرجوع إليه.',
+    group: 'تتصلون بشبكة واي فاي واحدة؟ ادعُ حتى سبعة ضيوف، لكل منهم رابط خاص. تُغلق الغرفة عند خروج المضيف ولا يبقى سجلّ للعودة إليه.',
     managed: 'حوار يمكنك متابعته لاحقًا',
     individual: 'عندما تحتاج إلى متابعة طلب مع مسؤول الخدمة، يمكنكما العودة إلى سجلّ محادثتكما الخاصة وإكمال الحديث من حيث توقّفتما.',
     more: 'تعرّف على الفرق بين المحادثتين',
@@ -194,7 +194,7 @@ const ar: Dictionary = {
   },
   faq: { title: 'أسئلة شائعة', items: [
     { question: 'هل يمكنني استخدام سرّ الآن؟', answer: 'إذا كان لديك حساب تجريبي، سجّل الدخول لتبادل الرسائل النصية مع المسؤول. تطبيق أندرويد قيد التطوير.' },
-    { question: 'هل يحتاج الضيوف إلى حساب؟', answer: 'سينضمّ الضيوف إلى الغرفة المؤقتة برابط دعوة. أمّا المحادثة المستمرة مع مسؤول الخدمة فتتطلّب حسابًا ينشئه المسؤول.' },
+    { question: 'هل يحتاج الضيوف إلى حساب؟', answer: 'يحتاج الضيف إلى رابط دعوة ووسيلة خاصة لإرسال رمز الرد إلى المضيف. تحتاج إلى حساب تجريبي لاستضافة غرفة أو مراسلة المسؤول.' },
     { question: 'ماذا يحدث للرسائل عند إغلاق الغرفة؟', answer: 'سيتوقّف تبادل الرسائل، ولن تتمكّن من فتح سجلّ الغرفة مجددًا. قد يحتفظ المشاركون بنسخ من الرسائل التي اطّلعوا عليها.' },
     { question: 'من يقرأ رسائلي في المحادثة الفردية؟', answer: 'مسؤول الخدمة هو الطرف الآخر في هذه المحادثة. لكل مستخدم محادثة منفصلة معه.' },
     { question: 'هل يمكنني تشغيل سرّ على خادمي؟', answer: 'يمكنك تشغيل الموقع وخادمه محليًا من الشيفرة المنشورة. نحتاج إلى مزيد من الاختبارات والمراجعة الأمنية قبل إتاحة استضافة خدمة المراسلة.' },
@@ -215,8 +215,8 @@ const ar: Dictionary = {
       title: 'كيف تعمل المحادثات؟',
       intro: 'غرفة مؤقتة للتنسيق مع مجموعة، أو محادثة فردية لمتابعة حوار مع مسؤول الخدمة. تجربة المراسلة الفردية متاحة بدعوة.',
       points: [
-        'تبدأ الغرفة المؤقتة برابط دعوة. يحدّد منشئ الغرفة وقت إغلاقها، ويمكنه إنهاؤها للجميع قبل الموعد.',
-        'صُمّمت الغرفة للتراسل النصّي المباشر. لن يتلقّى الضيف رسائل أُرسلت أثناء غيابه.',
+        'يحدّد المضيف موعد الإغلاق وينشئ رابطًا مستقلًا لكل ضيف. يتطلّب الاتصال شبكة محلية واحدة تسمح لأجهزتها بالتواصل المباشر.',
+        'يمرّر متصفّح المضيف الرسائل إلى الضيوف. لا يرى الضيف الرسائل السابقة لانضمامه، وتنتهي الغرفة بإغلاق المضيف للصفحة.',
         'تجمع المحادثة الفردية صاحب الحساب بمسؤول الخدمة. يمكنك العودة إلى سجلّ الرسائل النصية من المتصفّح نفسه. نخطّط لإضافة التسجيلات الصوتية والمرفقات.',
       ],
     },
@@ -234,7 +234,7 @@ const ar: Dictionary = {
       intro: 'تجربة المراسلة النصيّة مع المسؤول متاحة بدعوة. استخدم اسمًا تجريبيًا وكلمة مرور فريدة.',
       points: [
         'تحتفظ الخدمة بأسماء المستخدمين وبصمات كلمات المرور والبيانات العامة لمفاتيح المرور وسجلّ إجراءات الحسابات. تستخدم ملف تعريف ارتباط آمنًا للجلسة. تبقى بيانات الاختبار في قاعدة التطوير إلى أن يحذفها المشغّل.',
-        'صُمّمت الغرف المؤقتة لتنتهي دون سجلّ دائم. لا يمكن لإغلاق الغرفة حذف النسخ التي حفظها المشاركون بأنفسهم.',
+        'قد تكشف الدعوات ورموز الرد معلومات عن الشبكة المحلية. تمرّ الرسائل عبر متصفّح المضيف وتُمسح من الصفحة عند إغلاق الغرفة. يمكن للمشاركين الاحتفاظ بنسخ منها.',
         'تُحفظ الرسائل المشفّرة والمفاتيح العامة ومعرّفات المرسلين وأوقات الإرسال حتى يحذفها المشغّل. يحتفظ المتصفّح بمفتاح الجهاز. قد تفقد الوصول إلى السجلّ نهائيًا إذا مسحت بيانات المتصفّح أو استبدلت الجهاز.',
         'يحمّل الموقع الخطوط محليًا ولا يستخدم أدوات تحليل الزيارات. يحفظ المتصفّح تفضيلات العرض على جهازك. يتّصل الفحص الاختياري في صفحة الاستضافة الذاتية بالخادم الذي حدّده المشغّل.',
       ],

@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   async headers() {
     return [{
-      source: '/:locale(ar|en)/accounts',
+      source: '/:locale(ar|en)/:page(accounts|rooms)',
       headers: [
         { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; form-action 'none'; base-uri 'none'; connect-src 'self'" },
         { key: 'X-Frame-Options', value: 'DENY' },
