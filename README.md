@@ -6,7 +6,7 @@
 
 Sirr is an open-source messaging project you can host on your own server. It is designed for temporary group rooms and ongoing private conversations between an administrator and each user.
 
-**Messaging is in development.** The public site shows how rooms work. You can run the website and API locally or [check the live server connection](https://sirr-website.vercel.app/en/self-hosting). The first signed Android APK will appear in GitHub Releases when it is ready.
+**Private web trial.** [Sign in with a test account](https://sirr-website.vercel.app/en/accounts) to exchange text with the administrator or host a temporary room for guests on the same local network. Read the [account and device guide](docs/deployment/ACCOUNTS.md) and [room instructions](docs/deployment/DIRECT-ROOMS.md). Use fictional data only. The first signed Android APK will appear in GitHub Releases when it is ready.
 
 See the [visual identity and asset kit](docs/brand/README.md) for artwork, colors, local fonts, mobile icons and social cards.
 
