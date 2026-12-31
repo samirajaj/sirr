@@ -1,3 +1,24 @@
+// Read on the server in both services. Never derive the relying party from a request.
+export function accountOrigin(env: Readonly<Record<string, string | undefined>>): string | undefined {
+  if (env.VERCEL === '1') {
+    if (env.VERCEL_ENV !== 'production' || env.VERCEL_GIT_COMMIT_REF !== 'main' ||
+        env.VERCEL_GIT_REPO_OWNER !== 'samirajaj' || env.VERCEL_GIT_REPO_SLUG !== 'sirr') return;
+    if (env.VERCEL_PROJECT_PRODUCTION_URL && env.VERCEL_PROJECT_PRODUCTION_URL !== 'sirr-website.vercel.app') return;
+    if (env.VERCEL_PROJECT_PRODUCTION_URL || env.SIRR_PUBLIC_SITE_URL === 'https://sirr-website.vercel.app') {
+      return 'https://sirr-website.vercel.app';
+    }
+    return;
+  }
+  const url = URL.parse(env.SIRR_ACCOUNTS_ORIGIN ?? '');
+  if (url?.protocol === 'https:' && url.href === url.origin + '/' && !url.username && !url.password) return url.origin;
+}
+
+export type AccountSummary = { login: string; enabled: boolean };
+export type AccountView =
+  | { state: 'guest' }
+  | { state: 'change' | 'member'; login: string }
+  | { state: 'admin'; accounts: AccountSummary[]; temporary?: string };
+
 export type DatabaseState = 'ready' | 'unavailable' | 'unconfigured';
 export interface ReadinessResponse {
   service: 'sirr-api';
