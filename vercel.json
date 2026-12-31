@@ -12,7 +12,7 @@
       "framework": "nestjs",
       "entrypoint": "src/app.ts",
       "installCommand": "pnpm install --frozen-lockfile --config.node-linker=hoisted",
-      "buildCommand": "pnpm --filter @sirr/server... run build"
+      "buildCommand": "pnpm --filter @sirr/server... run build && pnpm --filter @sirr/server run db:vercel"
     }
   },
   "rewrites": [

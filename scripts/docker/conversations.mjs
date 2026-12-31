@@ -9,7 +9,7 @@ import { withProject } from './probe.mjs';
 const { Pool } = createRequire(new URL('../../apps/server/package.json', import.meta.url))('pg');
 const migrations = new URL('../../apps/server/migrations/', import.meta.url);
 
-export async function withTestDatabase(run) {
+export async function withTestDatabase(run, initialize = true) {
   await withProject(new URL('../../compose.dev.yml', import.meta.url), {
     POSTGRES_PORT: '0', POSTGRES_USER: 'sirr_dev', POSTGRES_DB: 'sirr_dev',
   }, async (compose, docker, password) => {
@@ -20,10 +20,12 @@ export async function withTestDatabase(run) {
       database, user: 'sirr_dev', max: 4, connectionTimeoutMillis: 5000, statement_timeout: 5000 });
     const pool = connect('sirr_dev');
     try {
-      for (const file of readdirSync(migrations).filter(name => name.endsWith('.sql')).sort()) {
-        await pool.query(readFileSync(new URL(file, migrations), 'utf8'));
+      if (initialize) {
+        for (const file of readdirSync(migrations).filter(name => name.endsWith('.sql')).sort()) {
+          await pool.query(readFileSync(new URL(file, migrations), 'utf8'));
+        }
       }
-      await run({ pool, compose, docker, connect });
+      await run({ pool, compose, docker, connect, url: 'postgresql://sirr_dev:' + password + '@' + address + '/sirr_dev?sslmode=disable' });
     } finally { await pool.end(); }
   });
 }
