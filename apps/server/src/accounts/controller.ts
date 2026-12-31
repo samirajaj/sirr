@@ -4,7 +4,7 @@ import { Body, Controller, Get, Header, HttpCode, HttpException, Inject, NotFoun
 import { accountOrigin } from '@sirr/contracts';
 import { AccountStore } from '../account-store.js';
 import { access } from './access.js';
-import { requireAccess, Throttled } from './credentials.js';
+import { InvalidOtp, requireAccess, Throttled } from './credentials.js';
 import { readCookie } from './sessions.js';
 
 @Controller('accounts')
@@ -38,6 +38,7 @@ export class AccountsController {
       if (result.cookie) res.setHeader('Set-Cookie', result.cookie);
       return result.body;
     } catch (error) {
+      if (error instanceof InvalidOtp) throw new HttpException({ error: 'invalid-code' }, 422);
       if (error instanceof Throttled) {
         res.setHeader('Retry-After', '60');
         throw new HttpException({ error: 'slow-down' }, 429);

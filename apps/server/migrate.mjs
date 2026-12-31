@@ -9,6 +9,7 @@ const manifest = [
   '003-private-objects.sql',
   '004-device-history.sql',
   '005-account-access.sql',
+  '006-authenticator.sql',
 ];
 
 export async function plan() {
