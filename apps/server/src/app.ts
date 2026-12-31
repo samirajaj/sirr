@@ -4,6 +4,7 @@ import { Controller, Get, Header, Inject, Module, ServiceUnavailableException } 
 import { NestFactory } from '@nestjs/core';
 import { createHealthResponse, type HealthResponse, type ReadinessResponse } from '@sirr/contracts';
 import { DatabaseReadiness } from './database.js';
+import { AccountStore } from './account-store.js';
 
 @Controller('health')
 class HealthController {
@@ -25,9 +26,25 @@ class ReadinessController {
   }
 }
 
+@Controller('accounts')
+class AccountsController {
+  constructor(@Inject(AccountStore) private readonly store: AccountStore) {}
+
+  @Get('status')
+  @Header('Cache-Control', 'no-store')
+  @Header('X-Robots-Tag', 'noindex')
+  async status() {
+    if (!await this.store.ready()) throw new ServiceUnavailableException({ storage: 'unavailable' });
+    return { storage: 'ready' };
+  }
+}
+
 @Module({
-  controllers: [HealthController, ReadinessController],
-  providers: [{ provide: DatabaseReadiness, useFactory: () => new DatabaseReadiness(process.env['DATABASE_URL']) }],
+  controllers: [HealthController, ReadinessController, AccountsController],
+  providers: [
+    { provide: AccountStore, useFactory: () => new AccountStore(process.env['DATABASE_URL']) },
+    { provide: DatabaseReadiness, useFactory: () => new DatabaseReadiness(process.env['DATABASE_URL']) },
+  ],
 })
 class AppModule {}
 
