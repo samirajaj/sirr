@@ -1,47 +1,10 @@
-import { generateAuthenticationOptions, generateRegistrationOptions, verifyAuthenticationResponse,
-  verifyRegistrationResponse, type AuthenticationResponseJSON, type RegistrationResponseJSON } from '@simplewebauthn/server';
-import type { Pool, PoolClient } from 'pg';
-import { type Actor, audit, requireAccess, verifier } from './credentials.js';
-import { hash, inspect, transaction } from './sessions.js';
-
-export type Management = 'provision' | 'enable' | 'disable' | 'reset';
-type Action = 'login' | Management;
-interface Pending {
-  action: 'register' | Action;
-  context: { enrollment?: string; admin?: string; generation?: string; target?: string; revision?: string };
-  challenge: string;
-  expires_at: Date;
-}
-
-async function save(client: PoolClient, id: Buffer, action: Pending['action'], context: Pending['context'], challenge: string) {
-  await client.query('INSERT INTO managed.challenges(session_id,action,context,challenge) VALUES ($1,$2,$3,$4) ' +
-    'ON CONFLICT (session_id) DO UPDATE SET action=EXCLUDED.action, context=EXCLUDED.context, ' +
-    'challenge=EXCLUDED.challenge, expires_at=EXCLUDED.expires_at', [id, action, context, challenge]);
-}
-
-// Consume the challenge in its own transaction so even failed assertions cannot be retried.
-export async function consume(pool: Pool, id: Buffer, csrf: string): Promise<Pending> {
-  return transaction(pool, async client => {
-    await inspect(client, id, csrf);
-    const { rows: [pending] } = await client.query<Pending>('DELETE FROM managed.challenges ' +
-      'WHERE session_id=$1 AND expires_at>clock_timestamp() RETURNING action,context,challenge,expires_at', [id]);
-    requireAccess(pending);
-    return pending;
-  });
-}
-
-export async function enroll(client: PoolClient, id: Buffer, origin: string, code: unknown) {
-  requireAccess(typeof code === 'string' && /^[a-f0-9]{64}$/.test(code));
-  const { rows: [record] } = await client.query('UPDATE managed.enrollment SET claimed=true ' +
-    'WHERE digest=$1 AND NOT claimed AND expires_at>clock_timestamp() RETURNING id', [hash(code)]);
-  requireAccess(record);
-  const register = await generateRegistrationOptions({
-    rpID: new URL(origin).hostname, rpName: 'sirr', userName: 'admin', attestationType: 'none',
-    authenticatorSelection: { userVerification: 'required' },
-  });
-  await save(client, id, 'register', { enrollment: record.id }, register.challenge);
-  return { body: { register } };
-}
+import { randomBytes } from 'node:crypto';
+import type { PoolClient } from 'pg';
+import { generateAuthenticationOptions, verifyAuthenticationResponse, type AuthenticationResponseJSON } from '@simplewebauthn/server';
+import { type Actor, InvalidOtp, requireAccess } from './credentials.js';
+import { type Action, type Pending, save } from './challenges.js';
+import { codeCounter, unlock, unwrap, wrap } from './authenticator.js';
+import { hash } from './sessions.js';
 
 function verification(pending: Pending, origin: string) {
   requireAccess(pending.expires_at.getTime() > Date.now());
@@ -49,33 +12,10 @@ function verification(pending: Pending, origin: string) {
     requireUserVerification: true, expectedChallenge: pending.challenge };
 }
 
-export async function register(client: PoolClient, pending: Pending, origin: string, response: unknown, password: unknown) {
-  requireAccess(pending.action === 'register' && pending.context.enrollment);
-  const result = await verifyRegistrationResponse({
-    ...verification(pending, origin), response: response as RegistrationResponseJSON,
-  });
-  requireAccess(result.verified && result.registrationInfo.userVerified);
-  const key = result.registrationInfo.credential;
-  const passwordRecord = await verifier(password);
-  await client.query('SELECT pg_advisory_xact_lock(527401, 2)');
-  const claimed = await client.query('DELETE FROM managed.enrollment WHERE id=$1 AND claimed ' +
-    'AND least(expires_at,$2)>clock_timestamp() AND NOT EXISTS (SELECT 1 FROM managed.accounts WHERE is_admin)',
-    [pending.context.enrollment, pending.expires_at]);
-  requireAccess(claimed.rowCount === 1);
-  const { rows: [admin] } = await client.query(
-    "INSERT INTO managed.accounts(login,is_admin,enabled) VALUES ('admin',true,true) RETURNING id");
-  await client.query('INSERT INTO managed.passwords(account_id,nonce,digest) VALUES ($1,$2,$3)',
-    [admin.id, passwordRecord.nonce, passwordRecord.digest]);
-  await client.query('INSERT INTO managed.passkeys(account_id,credential_id,public_key,sign_count) VALUES ($1,$2,$3,$4)',
-    [admin.id, key.id, Buffer.from(key.publicKey), key.counter]);
-  await audit(client, admin.id, admin.id, 'bootstrap');
-}
-
-export async function prompt(client: PoolClient, id: Buffer, origin: string, admin: Actor,
-  action: Action, target?: string) {
+export async function prompt(client: PoolClient, token: string, origin: string, admin: Actor,
+  action: Action, target?: string, password?: unknown) {
   requireAccess(admin.admin && !admin.temporary);
-  const { rows } = await client.query('SELECT credential_id AS id FROM managed.passkeys WHERE account_id=$1', [admin.id]);
-  requireAccess(rows.length);
+  const id = hash(token);
   const context: Pending['context'] = { admin: admin.id, generation: admin.generation };
   if (action !== 'login') {
     requireAccess(target && target !== admin.login);
@@ -88,6 +28,24 @@ export async function prompt(client: PoolClient, id: Buffer, origin: string, adm
       context.revision = member.generation;
     }
   }
+  const { rows: [factor] } = await client.query(
+    'SELECT salt,encrypted_seed FROM managed.authenticators WHERE account_id=$1', [admin.id]);
+  if (factor) {
+    const challenge = randomBytes(32).toString('base64url');
+    if (action === 'login') {
+      const seed = await unlock(password, factor.salt, factor.encrypted_seed);
+      context.otp = wrap(token, challenge, seed);
+    } else {
+      const { rows: [session] } = await client.query(
+        'SELECT encrypted_factor FROM managed.web_sessions WHERE id=$1 AND account_id=$2', [id, admin.id]);
+      requireAccess(session?.encrypted_factor);
+      context.otp = wrap(token, challenge, unwrap(token, 'session:' + admin.id, session.encrypted_factor));
+    }
+    await save(client, id, action, context, challenge);
+    return { body: { otp: { challenge } } };
+  }
+  const { rows } = await client.query('SELECT credential_id AS id FROM managed.passkeys WHERE account_id=$1', [admin.id]);
+  requireAccess(rows.length);
   const authenticate = await generateAuthenticationOptions({
     rpID: new URL(origin).hostname, allowCredentials: rows.map(row => ({ id: row.id })), userVerification: 'required',
   });
@@ -96,11 +54,26 @@ export async function prompt(client: PoolClient, id: Buffer, origin: string, adm
 }
 
 export async function confirm(client: PoolClient, pending: Pending, origin: string,
-  assertion: unknown, actor: Actor | null): Promise<Actor> {
+  token: string, data: Record<string, unknown>, actor: Actor | null): Promise<{ admin: Actor; seed?: string }> {
   const { admin, generation } = pending.context;
   requireAccess(pending.action !== 'register' && admin && generation);
   requireAccess(pending.action === 'login' ? !actor : actor?.admin && actor.id === admin && !actor.temporary);
-  const response = assertion as AuthenticationResponseJSON;
+  const { rows: [account] } = await client.query(
+    'SELECT login FROM managed.accounts WHERE id=$1 AND generation=$2 AND is_admin AND enabled FOR SHARE', [admin, generation]);
+  requireAccess(account);
+  const verified = { id: admin, generation, login: account.login, admin: true, temporary: false };
+  if (pending.context.otp) {
+    requireAccess(data.op === 'otp');
+    const seed = unwrap(token, pending.challenge, pending.context.otp);
+    const counter = codeCounter(seed, data.otp);
+    // Compare and advance in one statement, even for simultaneous browser sessions.
+    const accepted = await client.query('UPDATE managed.authenticators SET last_counter=$2 WHERE account_id=$1 ' +
+      'AND last_counter<$2 AND $3::timestamptz>clock_timestamp()', [admin, counter, pending.expires_at]);
+    if (accepted.rowCount !== 1) throw new InvalidOtp();
+    return { admin: verified, seed };
+  }
+  requireAccess(data.op === 'assert');
+  const response = data.response as AuthenticationResponseJSON;
   requireAccess(typeof response?.id === 'string');
   const { rows: [key] } = await client.query('SELECT p.public_key,p.sign_count,a.login FROM managed.passkeys p ' +
     'JOIN managed.accounts a ON a.id=p.account_id WHERE a.id=$1 AND a.generation=$2 AND a.is_admin AND a.enabled ' +
@@ -115,5 +88,5 @@ export async function confirm(client: PoolClient, pending: Pending, origin: stri
     'AND sign_count=$3 AND $4::timestamptz>clock_timestamp()',
     [response.id, result.authenticationInfo.newCounter, key.sign_count, pending.expires_at]);
   requireAccess(updated.rowCount === 1);
-  return { id: admin, generation, login: key.login, admin: true, temporary: false };
+  return { admin: verified };
 }

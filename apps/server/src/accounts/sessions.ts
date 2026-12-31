@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type { AccountView } from '@sirr/contracts';
 import { type Actor, requireAccess, Throttled } from './credentials.js';
+import { wrap } from './authenticator.js';
 
 export const hash = (value: string) => createHash('sha256').update(value).digest();
 export const cookieName = '__Host-sirr-account';
@@ -67,14 +68,15 @@ export async function view(client: PoolClient, actor: Actor | null): Promise<Acc
 // without writing a bearer token into local storage or invalidating other tabs.
 const proof = (token: string) => hash('csrf:' + token).toString('base64url');
 
-export async function issue(client: PoolClient, previous?: Buffer, actor?: Actor): Promise<Reply> {
+export async function issue(client: PoolClient, previous?: Buffer, actor?: Actor, seed?: string): Promise<Reply> {
   if (previous) await client.query('DELETE FROM managed.web_sessions WHERE id=$1', [previous]);
   const token = randomBytes(32).toString('base64url');
   const csrf = proof(token);
   const lifetime = !actor || actor.temporary ? 300 : 8 * 3600;
-  await client.query('INSERT INTO managed.web_sessions(id,csrf,account_id,generation,temporary,idle_until,expires_at) ' +
-    "VALUES ($1,$2,$3,$4,$5,clock_timestamp()+interval '15 minutes',clock_timestamp()+make_interval(secs=>$6))",
-    [hash(token), hash(csrf), actor?.id, actor?.generation, actor?.temporary ?? false, lifetime]);
+  const factor = seed && actor?.admin ? wrap(token, 'session:' + actor.id, seed) : null;
+  await client.query('INSERT INTO managed.web_sessions(id,csrf,account_id,generation,temporary,idle_until,expires_at,encrypted_factor) ' +
+    "VALUES ($1,$2,$3,$4,$5,clock_timestamp()+interval '15 minutes',clock_timestamp()+make_interval(secs=>$6),$7)",
+    [hash(token), hash(csrf), actor?.id, actor?.generation, actor?.temporary ?? false, lifetime, factor]);
   return { cookie: cookieName + '=' + token + attributes + '; Max-Age=' + lifetime,
     body: { csrf, ...await view(client, actor ?? null) } };
 }

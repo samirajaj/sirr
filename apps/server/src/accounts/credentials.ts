@@ -3,6 +3,7 @@ import type { PoolClient } from 'pg';
 
 export class Denied extends Error {}
 export class Throttled extends Denied {}
+export class InvalidOtp extends Denied {}
 export function requireAccess(condition: unknown): asserts condition {
   if (!condition) throw new Denied();
 }
@@ -13,7 +14,7 @@ export function username(value: unknown): string {
 }
 
 let active = 0;
-async function derive(password: unknown, nonce: Buffer): Promise<Buffer> {
+export async function derive(password: unknown, nonce: Buffer): Promise<Buffer> {
   requireAccess(typeof password === 'string' && password && Buffer.byteLength(password) <= 256);
   if (active >= 2) throw new Throttled();
   active++;

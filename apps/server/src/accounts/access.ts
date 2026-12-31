@@ -1,7 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import { type Actor, audit, authenticate, replaceTemporary, requireAccess, username, verifier } from './credentials.js';
-import { type Management, confirm, consume, enroll, prompt, register } from './passkeys.js';
+import { type Management, consume, countAttempt, takeAttempt } from './challenges.js';
+import { enroll, register } from './enrollment.js';
+import { confirm, prompt } from './passkeys.js';
 import { type Reply, clearCookie, hash, inspect, issue, limit, start, transaction, view } from './sessions.js';
 
 async function manage(client: PoolClient, admin: Actor, action: Management, login: string, revision?: string) {
@@ -40,13 +42,15 @@ export async function access(pool: Pool, origin: string, token: string | undefin
   if (op === 'start') return start(pool, token);
   requireAccess(token && csrf && /^[A-Za-z0-9_-]{43}$/.test(csrf));
   const id = hash(token);
-  if (op === 'login' || op === 'setup') {
+  if (op === 'login' || op === 'setup' || op === 'recover') {
     await limit(pool, 'sign-in', 60);
-    await limit(pool, op === 'login' ? 'login:' + username(data.name) : 'setup', 10);
+    await limit(pool, op === 'login' ? 'login:' + username(data.name) : op === 'recover' ? 'login:admin' : 'setup', 10);
   }
-  const pending = op === 'register' || op === 'assert' ? await consume(pool, id, csrf) : undefined;
+  if (op === 'otp') await countAttempt(pool, id, csrf, data.challenge);
+  const passkey = op === 'register' || op === 'assert' ? await consume(pool, id, csrf) : undefined;
   return transaction(pool, async client => {
     const actor = await inspect(client, id, csrf);
+    const pending = op === 'otp' ? await takeAttempt(client, id, data.challenge) : passkey;
     switch (op) {
       case 'logout':
         await client.query('DELETE FROM managed.web_sessions WHERE id=$1', [id]);
@@ -55,17 +59,14 @@ export async function access(pool: Pool, origin: string, token: string | undefin
       case 'list':
         requireAccess(actor && !actor.temporary);
         return { body: await view(client, actor) };
+      case 'recover':
       case 'setup':
         requireAccess(!actor);
-        return enroll(client, id, origin, data.code);
-      case 'register':
-        requireAccess(!actor && pending);
-        await register(client, pending, origin, data.response, data.password);
-        return issue(client, id);
+        return enroll(client, token, origin, data);
       case 'login': {
         requireAccess(!actor);
         const account = await authenticate(client, username(data.name), data.password);
-        if (account.admin) return prompt(client, id, origin, account, 'login');
+        if (account.admin) return prompt(client, token, origin, account, 'login', undefined, data.password);
         await audit(client, account.id, account.id, 'login');
         return issue(client, id, account);
       }
@@ -78,13 +79,19 @@ export async function access(pool: Pool, origin: string, token: string | undefin
       case 'disable':
       case 'enable':
         requireAccess(actor?.admin);
-        return prompt(client, id, origin, actor, op, username(data.target));
+        return prompt(client, token, origin, actor, op, username(data.target));
+      case 'register':
+      case 'otp':
       case 'assert': {
-        requireAccess(pending && pending.action !== 'register');
-        const admin = await confirm(client, pending, origin, data.response, actor);
+        requireAccess(pending);
+        if (pending.action === 'register') {
+          requireAccess(!actor);
+          return register(client, pending, origin, token, data);
+        }
+        const { admin, seed } = await confirm(client, pending, origin, token, data, actor);
         if (pending.action === 'login') {
           await audit(client, admin.id, admin.id, 'login');
-          return issue(client, id, admin);
+          return issue(client, id, admin, seed);
         }
         const { target, revision } = pending.context;
         requireAccess(target);
