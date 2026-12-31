@@ -45,6 +45,8 @@ await withTestDatabase(async ({ pool, url }) => {
     await post(start, first, 403, { 'content-type': 'text/plain' });
     await post(start, first);
     await post(start, other);
+    const clock = { op: 'trial-clock', minutes: 5 };
+    await post(clock, first, 403);
     const logout = { op: 'logout' };
     await post(logout, { cookie: first.cookie }, 403);
     await post(logout, { cookie: first.cookie, csrf: other.csrf }, 403);
@@ -78,11 +80,18 @@ await withTestDatabase(async ({ pool, url }) => {
     await post(login, loser, 403);
     await post(list, guest, 403);
     await post(list, winner, 403);
+    await post(clock, winner, 403);
     await post({ op: 'change', password: initial }, winner, 403);
     await post({ op: 'change', password: updated }, winner);
     await post(login, winner, 403);
     const fresh = { ...login, password: updated };
     assert.equal((await post(fresh, winner)).state, 'member');
+    for (const minutes of [4, 1441, 60.5, '60']) await post({ ...clock, minutes }, winner, 403);
+    for (const minutes of [5, 1440]) {
+      const start = Date.now();
+      const { ends } = await post({ ...clock, minutes }, winner);
+      assert.ok(ends >= start + minutes * 60000 && ends <= Date.now() + minutes * 60000);
+    }
     await post({ op: 'provision', target: 'third' }, winner, 403);
     assert.deepEqual(await post(list, winner), { state: 'member', login: 'tester' });
     const copy = { ...winner };

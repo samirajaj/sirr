@@ -54,6 +54,12 @@ export async function access(pool: Pool, origin: string, token: string | undefin
     const actor = await inspect(client, id, csrf, op === 'text', op === 'text' && data.action === 'read');
     const pending = op === 'otp' ? await takeAttempt(client, id, data.challenge) : passkey;
     switch (op) {
+      case 'trial-clock': {
+        requireAccess(actor && !actor.temporary && typeof data.minutes === 'number' &&
+          Number.isInteger(data.minutes) && data.minutes >= 5 && data.minutes <= 1440);
+        // Only issue a start time. Browser connections and content stay off this service.
+        return { body: { ends: Date.now() + data.minutes * 60_000 } };
+      }
       case 'text':
         requireAccess(actor && !actor.temporary);
         return { body: await textCommand(client, actor, data) };
