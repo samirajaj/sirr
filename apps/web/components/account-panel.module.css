@@ -41,6 +41,7 @@
 .link + .link { margin-inline-start: 1rem; }
 .panel ul { padding: 0; list-style: none; }
 .panel li { padding-block: .8rem; border-block-start: 1px solid var(--line); }
+.panel li :global(.button) { width: 100%; margin-top: .75rem; }
 .panel bdi { font-weight: 600; }
 .notice { padding: 1rem; border-radius: 1rem; background: var(--soft); }
 .notice p { font-size: .9em; margin-block: .5rem; }
