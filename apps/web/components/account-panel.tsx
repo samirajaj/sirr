@@ -180,7 +180,7 @@ export function AccountPanel({ locale, origin }: { locale: Locale; origin: strin
     return <TextChat locale={locale} target={chat} admin={view.state === 'admin'} csrf={proof.current}
       close={() => { setChat(''); void run('start'); }} />;
   }
-  return <main className={styles.main} id="main">
+  return <main className={styles.main} id="main" data-signed-in={view && !guest ? '' : undefined}>
     <section className={styles.panel} aria-busy={busy}>
       <div className={styles.top}>
         <h1 ref={heading} tabIndex={-1}>{title}</h1>

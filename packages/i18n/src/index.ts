@@ -42,7 +42,7 @@ const en: Dictionary = {
     first: 'You decide when', second: 'the chat ends.',
     description: 'Set a time for your room to close and invite each guest with a private link. You can end the conversation early, too.',
     primary: 'How it works', secondary: 'Android app',
-    note: 'Invited accounts can try text chat and host rooms on a shared local network.',
+    note: 'Try private messaging by invitation. Temporary rooms require a shared local network.',
   },
   example: {
     caption: 'A preview of a temporary room', room: 'Book club', people: '3 members',
@@ -72,7 +72,7 @@ const en: Dictionary = {
     guide: 'Read the setup guide', hosting: 'Self-hosting', checks: 'Check your server',
   },
   faq: { title: 'Frequently asked questions', items: [
-    { question: 'Can I use sirr today?', answer: 'If you have a test account, sign in to exchange text messages with the administrator. The Android app is still in development.' },
+    { question: 'Can I use sirr today?', answer: 'If you have a test account, sign in to exchange text and short voice messages with the administrator. The Android app is still in development.' },
     { question: 'Do guests need an account?', answer: 'Guests need an invitation link and a private way to return a reply code. Hosting a room or messaging the administrator requires a test account.' },
     { question: 'What happens when a room closes?', answer: 'The room will stop accepting messages and its history won’t be available to reopen. Anyone in the room can still keep a copy of what they saw.' },
     { question: 'Who will read my one-to-one messages?', answer: 'The service administrator is the other person in this conversation. Other users will each have a separate conversation with that administrator.' },
@@ -96,7 +96,7 @@ const en: Dictionary = {
       points: [
         'The host sets a closing time and creates a link for each guest. Everyone must be on the same local network with direct connections allowed.',
         'The host’s browser forwards live text to the other guests. Late arrivals cannot see earlier messages. Closing the host tab ends the room.',
-        'An ongoing conversation is between one account holder and the service administrator. You can reopen text history in the same browser. Voice notes and attachments are planned.',
+        'An ongoing conversation is between one account holder and the service administrator. Send text and short voice notes and return to your history in the same browser.',
       ],
     },
     security: {
@@ -110,11 +110,11 @@ const en: Dictionary = {
     },
     privacy: {
       title: 'What stays after a conversation?',
-      intro: 'Text chat with the administrator is available by invitation. Use a test username and a unique password.',
+      intro: 'Text and voice messaging with the administrator is available by invitation. Use a test username and a unique password.',
       points: [
         'The account service stores usernames, password hashes, public passkey data and account events. It uses a secure session cookie. Test records stay in the development database until the operator removes them.',
         'Room invitations and reply codes can reveal local network details. Messages pass through the host’s browser. Closing the room clears the page, but participants can keep copies.',
-        'The service stores encrypted messages, public keys, sender IDs and timestamps until operator removal. Your browser keeps a device key. Clearing browser data or replacing the device may permanently cut off earlier history.',
+        'The service stores encrypted text and voice messages, public keys, sender IDs and timestamps until operator removal. Your browser keeps a device key. Clearing browser data or replacing the device may permanently cut off earlier history.',
         'This site uses local fonts and no analytics. Your display preference stays in your browser. An optional connection check on the self-hosting page contacts the configured server.',
       ],
     },
@@ -138,7 +138,7 @@ const en: Dictionary = {
     },
     terms: {
       title: 'Using this website',
-      intro: 'Only the administrator can issue test accounts. Use test data and keep your credentials private. Send only fictional text that you can afford to lose.',
+      intro: 'Only the administrator can issue test accounts. Use test data and keep your credentials private. Keep sensitive information out of messages and recordings.',
       points: [
         'The source code is published under the GNU Affero General Public License v3.',
         'Service terms and retention periods will be published before messaging opens to users.',
@@ -163,7 +163,7 @@ const ar: Dictionary = {
     first: 'أنت تحدّد متى', second: 'تنتهي المحادثة.',
     description: 'حدّد موعد إغلاق الغرفة وأرسل لكل ضيف رابطًا خاصًا. يمكنك إنهاء المحادثة للجميع قبل الموعد أيضًا.',
     primary: 'كيف يعمل سرّ؟', secondary: 'تطبيق أندرويد',
-    note: 'تتيح حسابات التجربة المراسلة الفردية واستضافة غرف على شبكة محلية مشتركة.',
+    note: 'المراسلة الفردية متاحة بدعوة. تتطلّب الغرف المؤقتة شبكة محلية مشتركة.',
   },
   example: {
     caption: 'تصوّر لغرفة مؤقتة', room: 'نادي القراءة', people: '٣ مشاركين',
@@ -193,7 +193,7 @@ const ar: Dictionary = {
     guide: 'اقرأ دليل التشغيل', hosting: 'الاستضافة الذاتية', checks: 'فحص اتصال الخادم',
   },
   faq: { title: 'أسئلة شائعة', items: [
-    { question: 'هل يمكنني استخدام سرّ الآن؟', answer: 'إذا كان لديك حساب تجريبي، سجّل الدخول لتبادل الرسائل النصية مع المسؤول. تطبيق أندرويد قيد التطوير.' },
+    { question: 'هل يمكنني استخدام سرّ الآن؟', answer: 'إذا كان لديك حساب تجريبي، سجّل الدخول لتبادل الرسائل النصية والتسجيلات الصوتية القصيرة مع المسؤول. تطبيق أندرويد قيد التطوير.' },
     { question: 'هل يحتاج الضيوف إلى حساب؟', answer: 'يحتاج الضيف إلى رابط دعوة ووسيلة خاصة لإرسال رمز الرد إلى المضيف. تحتاج إلى حساب تجريبي لاستضافة غرفة أو مراسلة المسؤول.' },
     { question: 'ماذا يحدث للرسائل عند إغلاق الغرفة؟', answer: 'سيتوقّف تبادل الرسائل، ولن تتمكّن من فتح سجلّ الغرفة مجددًا. قد يحتفظ المشاركون بنسخ من الرسائل التي اطّلعوا عليها.' },
     { question: 'من يقرأ رسائلي في المحادثة الفردية؟', answer: 'مسؤول الخدمة هو الطرف الآخر في هذه المحادثة. لكل مستخدم محادثة منفصلة معه.' },
@@ -217,7 +217,7 @@ const ar: Dictionary = {
       points: [
         'يحدّد المضيف موعد الإغلاق وينشئ رابطًا مستقلًا لكل ضيف. يتطلّب الاتصال شبكة محلية واحدة تسمح لأجهزتها بالتواصل المباشر.',
         'يمرّر متصفّح المضيف الرسائل إلى الضيوف. لا يرى الضيف الرسائل السابقة لانضمامه، وتنتهي الغرفة بإغلاق المضيف للصفحة.',
-        'تجمع المحادثة الفردية صاحب الحساب بمسؤول الخدمة. يمكنك العودة إلى سجلّ الرسائل النصية من المتصفّح نفسه. نخطّط لإضافة التسجيلات الصوتية والمرفقات.',
+        'تجمع المحادثة الفردية صاحب الحساب بمسؤول الخدمة. يمكنك إرسال نصوص وتسجيلات صوتية قصيرة والعودة إلى السجلّ من المتصفّح نفسه.',
       ],
     },
     security: {
@@ -231,11 +231,11 @@ const ar: Dictionary = {
     },
     privacy: {
       title: 'ماذا يبقى من المحادثة؟',
-      intro: 'تجربة المراسلة النصيّة مع المسؤول متاحة بدعوة. استخدم اسمًا تجريبيًا وكلمة مرور فريدة.',
+      intro: 'تجربة الرسائل النصية والصوتية مع المسؤول متاحة بدعوة. استخدم اسمًا تجريبيًا وكلمة مرور فريدة.',
       points: [
         'تحتفظ الخدمة بأسماء المستخدمين وبصمات كلمات المرور والبيانات العامة لمفاتيح المرور وسجلّ إجراءات الحسابات. تستخدم ملف تعريف ارتباط آمنًا للجلسة. تبقى بيانات الاختبار في قاعدة التطوير إلى أن يحذفها المشغّل.',
         'قد تكشف الدعوات ورموز الرد معلومات عن الشبكة المحلية. تمرّ الرسائل عبر متصفّح المضيف وتُمسح من الصفحة عند إغلاق الغرفة. يمكن للمشاركين الاحتفاظ بنسخ منها.',
-        'تُحفظ الرسائل المشفّرة والمفاتيح العامة ومعرّفات المرسلين وأوقات الإرسال حتى يحذفها المشغّل. يحتفظ المتصفّح بمفتاح الجهاز. قد تفقد الوصول إلى السجلّ نهائيًا إذا مسحت بيانات المتصفّح أو استبدلت الجهاز.',
+        'تُحفظ الرسائل النصية والصوتية المشفّرة والمفاتيح العامة ومعرّفات المرسلين وأوقات الإرسال حتى يحذفها المشغّل. يحتفظ المتصفّح بمفتاح الجهاز. قد تفقد الوصول إلى السجلّ نهائيًا إذا مسحت بيانات المتصفّح أو استبدلت الجهاز.',
         'يحمّل الموقع الخطوط محليًا ولا يستخدم أدوات تحليل الزيارات. يحفظ المتصفّح تفضيلات العرض على جهازك. يتّصل الفحص الاختياري في صفحة الاستضافة الذاتية بالخادم الذي حدّده المشغّل.',
       ],
     },

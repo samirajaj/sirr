@@ -2,7 +2,9 @@ import { createMessage, decrypt, encrypt, generateKey, readKey, readMessage, rea
 import type { TextDevice, TextRecord } from '@sirr/contracts';
 
 export function encode(bytes: Uint8Array) {
-  return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 }
 export function decode(value: string) {
   return Uint8Array.from(atob(value.replaceAll('-', '+').replaceAll('_', '/')), char => char.charCodeAt(0));
@@ -73,10 +75,13 @@ export async function pin(local: Device, code: string) {
   local.stored = next;
 }
 
-export async function prepare(room: string, local: Device, pair: TextDevice, text: string) {
-  if (!text.trim() || encoder.encode(text).length > 4096) throw Error();
+type Voice = { digest: string; format: string };
+export const voiceFormats = ['audio/webm;codecs=opus'] as const;
+
+export async function prepare(room: string, local: Device, pair: TextDevice, text: string, voice?: Voice) {
+  if ((!text.trim() && !voice) || encoder.encode(text).length > 4096) throw Error();
   const command = crypto.randomUUID();
-  const payload = JSON.stringify({ room, sender: pair.id, receiver: pair.peer, command, text });
+  const payload = JSON.stringify({ room, sender: pair.id, receiver: pair.peer, command, text, voice });
   const receiver = await readKey({ binaryKey: decode(pair.key) });
   if (receiver.isPrivate()) throw Error();
   const data = await encrypt({
@@ -101,5 +106,40 @@ export async function readLine(room: string, local: Device, pair: TextDevice, it
   if (content.room !== room || content.sender !== item.sender || content.command !== item.command ||
       content.receiver !== (own ? pair.peer : pair.id) || typeof content.text !== 'string' ||
       encoder.encode(content.text).length > 4096) throw Error();
-  return { text: content.text as string, at: item.at, mine: own, sequence: item.sequence, command: item.command };
+  const voice: Voice | undefined = content.voice;
+  if (voice || item.attachment) {
+    if (!voice || !item.attachment || content.text !== '' || typeof voice.digest !== 'string' ||
+        !/^[\w-]{43}$/.test(voice.digest) || voice.format !== voiceFormats[0]) throw Error();
+  }
+  return { text: content.text as string, at: item.at, mine: own, sequence: item.sequence, command: item.command,
+    recording: voice && item.attachment ? { ...voice, attachment: item.attachment } : undefined };
+}
+
+const digest = async (data: Uint8Array) => encode(new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array(data))));
+
+export async function prepareVoice(room: string, local: Device, pair: TextDevice, blob: Blob) {
+  if (!blob.size || blob.size > 490_000 || blob.type !== voiceFormats[0]) throw Error();
+  const receiver = await readKey({ binaryKey: decode(pair.key) });
+  if (receiver.isPrivate()) throw Error();
+  const audio = await encrypt({
+    message: await createMessage({ binary: new Uint8Array(await blob.arrayBuffer()) }),
+    format: 'binary', encryptionKeys: [local.privateKey.toPublic(), receiver], signingKeys: local.privateKey,
+  });
+  if (audio.length > 500_000) throw Error();
+  const manifest = await prepare(room, local, pair, '', { format: blob.type, digest: await digest(audio) });
+  return { ...manifest, audio: encode(audio) };
+}
+
+export async function openVoice(local: Device, pair: TextDevice, mine: boolean, voice: Voice, audio: string) {
+  if (typeof audio !== 'string' || audio.length > 666667) throw Error();
+  const binary = decode(audio);
+  if (voice.format !== voiceFormats[0] || await digest(binary) !== voice.digest) throw Error();
+  const sender = mine ? local.privateKey.toPublic() : await readKey({ binaryKey: decode(pair.key) });
+  const result = await decrypt({
+    message: await readMessage({ binaryMessage: binary }), format: 'binary', decryptionKeys: local.privateKey,
+    verificationKeys: sender, expectSigned: true, config: { maxDecompressedMessageSize: 500_000 },
+  });
+  if (result.signatures.length !== 1 || !result.data.length || result.data.length > 490_000) throw Error();
+  await result.signatures[0]!.verified;
+  return new Blob([new Uint8Array(result.data)], { type: voice.format });
 }

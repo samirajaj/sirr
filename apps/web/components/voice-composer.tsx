@@ -33,6 +33,7 @@ type Props = {
   receiverFormats: readonly string[];
   // The caller deducts format overhead and must encrypt locally before any transfer.
   maxPlaintextBytes: number;
+  maxSeconds?: number;
   sendEncrypted: (recording: Blob, signal: AbortSignal) => Promise<'sent' | 'quota'>;
 };
 
@@ -40,7 +41,7 @@ export function VoiceComposer(props: Props) {
   return <ScopedComposer key={props.scope} {...props} />;
 }
 
-function ScopedComposer({ locale, maxPlaintextBytes, sendEncrypted, receiverFormats }: Props) {
+function ScopedComposer({ locale, maxPlaintextBytes, maxSeconds = 600, sendEncrypted, receiverFormats }: Props) {
   const copy = labels[locale];
   const [phase, setPhase] = useState<Phase>('idle');
   const [failure, setFailure] = useState<Failure>();
@@ -92,8 +93,8 @@ function ScopedComposer({ locale, maxPlaintextBytes, sendEncrypted, receiverForm
       stop.current = finish;
       const clock = window.setInterval(() => {
         const elapsed = Math.floor((performance.now() - started) / 1000);
-        setSeconds(Math.min(elapsed, 600));
-        if (elapsed >= 600) finish();
+        setSeconds(Math.min(elapsed, maxSeconds));
+        if (elapsed >= maxSeconds) finish();
       }, 250);
       signal.addEventListener('abort', () => {
         clearInterval(clock);

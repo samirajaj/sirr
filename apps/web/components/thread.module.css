@@ -63,9 +63,25 @@
 }
 .note, .alert { padding: .15rem 1.3rem .85rem; text-align: center; }
 .alert { color: var(--accent); padding-top: .6rem; }
-@media (max-width: 500px) {
+.voice { padding: 0 1.3rem .6rem; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .85rem; }
+.voice section { padding: 0; border: 0; max-width: 100%; }
+.voice small { color: var(--muted); font-size: .79rem; }
+.voice button { background: var(--soft); color: var(--accent); font-size: .9rem; }
+.log article:has(audio) { width: min(100%, 22rem); max-width: 100%; }
+.log article > div { border: none; padding: 0; color: inherit; }
+.log article > div button {
+  width: 100%;
+  font-size: .92rem;
+  background: transparent;
+  color: inherit;
+  padding: .4rem 0;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+.log article > div button:focus-visible { outline-color: currentColor; }
+@media (max-width: 760px) {
   .main { padding: 0; }
-  .thread { border: none; border-radius: 0; height: max(26rem, calc(100dvh - 5rem)); }
+  .thread { border: none; border-radius: 0; height: max(26rem, calc(100dvh - 4.75rem)); }
   .header, .bar, .log, .center { padding: .8rem; gap: .6rem; }
   .note { font-size: .79rem; }
   .bar button { padding-inline: 1rem; }
