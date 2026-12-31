@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http';
 import { Controller, Get, Header, Inject, Module, ServiceUnavailableException } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { createHealthResponse, type HealthResponse, type ReadinessResponse } from '@sirr/contracts';
+import { accountOrigin, createHealthResponse, type HealthResponse, type ReadinessResponse } from '@sirr/contracts';
 import { DatabaseReadiness } from './database.js';
 import { AccountStore } from './account-store.js';
 import { AccountsController } from './accounts/controller.js';
@@ -10,7 +10,7 @@ import { AccountsController } from './accounts/controller.js';
 @Controller('health')
 class HealthController {
   @Get()
-  health(): HealthResponse { return createHealthResponse(); }
+  health(): HealthResponse { return createHealthResponse(!!accountOrigin(process.env) && !!process.env.DATABASE_URL); }
 }
 
 @Controller('ready')

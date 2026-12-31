@@ -43,14 +43,17 @@ export async function limit(pool: Pool, bucket: string, maximum: number) {
   if (result.hits > maximum) throw new Throttled();
 }
 
-export async function inspect(client: PoolClient, id: Buffer, csrf: string): Promise<Actor | null> {
-  const { rows: [session] } = await client.query('UPDATE managed.web_sessions SET idle_until=clock_timestamp()+' +
-    "interval '15 minutes' WHERE id=$1 AND csrf=$2 AND least(idle_until,expires_at)>clock_timestamp() " +
-    'RETURNING account_id, generation, temporary', [id, hash(csrf)]);
+export async function inspect(client: PoolClient, id: Buffer, csrf: string, chat = false, passive = false): Promise<Actor | null> {
+  const live = ' WHERE id=$1 AND csrf=$2 AND least(idle_until,expires_at)>clock_timestamp() ';
+  const fields = 'account_id, generation, temporary';
+  const { rows: [session] } = await client.query(passive
+    ? 'SELECT ' + fields + ' FROM managed.web_sessions' + live + 'FOR SHARE'
+    : "UPDATE managed.web_sessions SET idle_until=clock_timestamp()+interval '15 minutes'" + live + 'RETURNING ' + fields,
+    [id, hash(csrf)]);
   requireAccess(session);
   if (!session.account_id) return null;
   const { rows: [actor] } = await client.query('SELECT id, generation, login, is_admin AS admin FROM managed.accounts ' +
-    'WHERE id=$1 AND generation=$2 AND enabled FOR SHARE', [session.account_id, session.generation]);
+    'WHERE id=$1 AND generation=$2 AND enabled' + (chat ? '' : ' FOR SHARE'), [session.account_id, session.generation]);
   requireAccess(actor);
   return { ...actor, temporary: session.temporary };
 }

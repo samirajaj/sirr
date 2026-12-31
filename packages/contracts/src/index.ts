@@ -14,6 +14,9 @@ export function accountOrigin(env: Readonly<Record<string, string | undefined>>)
 }
 
 export type AccountSummary = { login: string; enabled: boolean };
+export interface TextDevice { id: string; peer: string; key: string }
+export interface TextRecord { sequence: string; command: string; sender: string; ciphertext: string; at: string }
+export interface TextPage extends TextDevice { state: 'ready'; messages: TextRecord[]; more: boolean }
 export type AccountView =
   | { state: 'guest' }
   | { state: 'change' | 'member'; login: string }
@@ -36,7 +39,7 @@ export interface HealthResponse {
   status: 'ok';
   service: 'sirr-api';
   stage: 'foundation';
-  capabilities: { messaging: false; endToEndEncryption: false };
+  capabilities: { messaging: boolean; endToEndEncryption: false };
 }
 
 export interface PublicRuntimeConfig {
@@ -45,10 +48,10 @@ export interface PublicRuntimeConfig {
   stage: 'foundation';
 }
 
-export function createHealthResponse(): HealthResponse {
+export function createHealthResponse(messaging = false): HealthResponse {
   return {
     status: 'ok', service: 'sirr-api', stage: 'foundation',
-    capabilities: { messaging: false, endToEndEncryption: false },
+    capabilities: { messaging, endToEndEncryption: false },
   };
 }
 
@@ -56,7 +59,7 @@ export function isHealthResponse(value: unknown): value is HealthResponse {
   if (typeof value !== 'object' || value === null) return false;
   const data = value as Partial<HealthResponse>;
   return data.status === 'ok' && data.service === 'sirr-api' && data.stage === 'foundation'
-    && data.capabilities?.messaging === false && data.capabilities.endToEndEncryption === false;
+    && typeof data.capabilities?.messaging === 'boolean' && data.capabilities.endToEndEncryption === false;
 }
 
 export function createPublicRuntimeConfig(apiBaseUrl = 'http://localhost:3001'): PublicRuntimeConfig {
