@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http';
 import { Controller, Get, Header, Inject, Module, ServiceUnavailableException } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { accountOrigin, createHealthResponse, type HealthResponse, type ReadinessResponse } from '@sirr/contracts';
 import { DatabaseReadiness } from './database.js';
 import { AccountStore } from './account-store.js';
@@ -38,7 +39,9 @@ class AppModule {}
 
 export async function createApplication(defaultOrigins = '') {
   const origins = (process.env['CORS_ORIGINS'] ?? defaultOrigins).split(',').map(origin => origin.trim()).filter(Boolean);
-  const app = await NestFactory.create(AppModule, { abortOnError: false, logger: ['error', 'warn', 'log'] });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { abortOnError: false, logger: ['error', 'warn', 'log'] });
+  // Keep the larger limit off the ordinary JSON parser. Only signed-in uploads use this media type.
+  app.useBodyParser('raw', { type: 'application/vnd.sirr.voice+json', limit: 700_000, inflate: false });
   app.setGlobalPrefix('api/v1');
   app.getHttpAdapter().getInstance().disable('x-powered-by');
   app.enableCors({ origin: origins, credentials: false, methods: ['GET', 'HEAD'] });

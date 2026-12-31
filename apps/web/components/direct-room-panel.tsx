@@ -143,7 +143,7 @@ export function RoomPanel({ locale, host }: { locale: Locale; host?: { csrf: str
   const invite = <button className="button button-outline" disabled={count >= 8}
     onClick={() => session.current?.invite().catch(() => setError(t.failed))}>{t.invite}</button>;
 
-  return <main className={styles.main} id="main">
+  return <main className={styles.main} id="main" data-conversation="">
     <section className={styles.thread} aria-label={t.title}>
       <header className={styles.header}>
         {!view || view.ended ? back :

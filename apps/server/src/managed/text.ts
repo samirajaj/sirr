@@ -3,6 +3,7 @@ import type { PoolClient } from 'pg';
 import type { TextPage, TextDevice } from '@sirr/contracts';
 import { type Actor, requireAccess, username } from '../accounts/credentials.js';
 import { hash } from '../accounts/sessions.js';
+import { finalize } from './objects.js';
 
 interface Bound {
   device_id: string;
@@ -33,8 +34,8 @@ export async function textCommand(client: PoolClient, actor: Actor, input: Recor
   const { action } = input;
   if (action === 'locate') return { room, generation: actor.generation };
   requireAccess(input.room === room && typeof input.proof === 'string' && /^[\w-]{43}$/.test(input.proof));
-  const writes = ['bind','replace','approve','send'].includes(String(action));
-  requireAccess(writes || action === 'read');
+  const writes = ['bind','replace','approve','send','voice-send'].some(op => action === op);
+  requireAccess(writes || action === 'read' || action === 'voice-load');
   // A read and a send must observe the same verified pair as their data query.
   await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 7701))', [room]);
   const enabled = await client.query('SELECT id FROM managed.accounts WHERE enabled AND (id=$2 OR (id=$1 AND generation=$3)) ' +
@@ -84,11 +85,42 @@ export async function textCommand(client: PoolClient, actor: Actor, input: Recor
   const access = [actor.id, actor.generation, mine.device_id, room];
   const ok = await client.query('SELECT 1 WHERE managed.can_access($1,$2,$3,$4)', access);
   requireAccess(ok.rowCount === 1);
-  if (action === 'send') {
+  if (action === 'voice-load') {
+    requireAccess(typeof input.attachment === 'string' && uuid.test(input.attachment));
+    const { rows: [object] } = await client.query(
+      'SELECT ciphertext FROM managed.objects WHERE id=$5 AND conversation_id=$4 AND expires_at IS NULL ' +
+      'AND managed.can_access($1,$2,$3,$4,$5)', [...access, input.attachment]);
+    requireAccess(object && object.ciphertext.length <= 500_000);
+    return { state: 'voice', audio: object.ciphertext.toString('base64url') };
+  }
+  if (action === 'send' || action === 'voice-send') {
     requireAccess(input.peer === other.device_id && typeof input.command === 'string' && uuid.test(input.command));
     const data = binary(input.ciphertext, 128, 16384);
+    const audio = action === 'voice-send' ? binary(input.audio, 128, 500_000) : null;
+    const { rows: [previous] } = await client.query(
+      'SELECT m.attachment_id, o.ciphertext=$4 AS same FROM managed.messages m ' +
+      'LEFT JOIN managed.objects o ON o.id=m.attachment_id ' +
+      'WHERE m.conversation_id=$1 AND m.device_id=$2 AND m.command_id=$3', [room, mine.device_id, input.command, audio]);
+    if (previous) requireAccess(audio ? previous.same : !previous.attachment_id);
+    if (audio && !previous) {
+      // Share the reservation lock with PrivateObjects.stage. Count live and pending objects.
+      await client.query('SELECT pg_advisory_xact_lock(7219101)');
+      const { rows: [space] } = await client.query(
+        'SELECT COALESCE(sum(octet_length(ciphertext)),0) AS total, ' +
+        'COALESCE(sum(octet_length(ciphertext)) FILTER (WHERE conversation_id=$1),0) AS used FROM managed.objects', [room]);
+      if (Number(space.used) + audio.length > 10_000_000 || Number(space.total) + audio.length > 40_000_000) {
+        return { state: 'quota' };
+      }
+    }
     const { rows: [receipt] } = await client.query(
       'SELECT managed.append_message($1,$2,$3,$4,$5,$6) AS sequence', [...access, input.command, data]);
+    if (audio && !previous) {
+      const { rows: [object] } = await client.query(
+        'INSERT INTO managed.objects(conversation_id,account_id,device_id,generation,command_id,ciphertext) ' +
+        'VALUES ($1,$2,$3,$4,$5,$6) RETURNING id', [room, actor.id, mine.device_id, actor.generation, input.command, audio]);
+      await finalize(client, { accountId: actor.id, deviceId: mine.device_id, generation: BigInt(actor.generation) },
+        room, object.id, receipt.sequence);
+    }
     return { state: 'sent', sequence: receipt.sequence };
   }
   const before = input.before;
@@ -98,7 +130,7 @@ export async function textCommand(client: PoolClient, actor: Actor, input: Recor
     requireAccess(cursor === undefined || (typeof cursor === 'string' && /^[1-9]\d{0,17}$/.test(cursor)));
   }
   const page = await client.query(
-    'SELECT m.sequence,m.device_id AS sender,m.command_id AS command,m.ciphertext,m.accepted_at AS at ' +
+    'SELECT m.sequence,m.device_id AS sender,m.command_id AS command,m.ciphertext,m.accepted_at AS at,m.attachment_id AS attachment ' +
     'FROM managed.messages m JOIN managed.device_history h ON h.conversation_id=m.conversation_id ' +
     'WHERE h.device_id=$1 AND m.conversation_id=$2 AND m.sequence>=h.first_sequence ' +
     'AND ($3::bigint IS NULL OR m.sequence<$3) AND ($4::bigint IS NULL OR m.sequence>$4) ' +

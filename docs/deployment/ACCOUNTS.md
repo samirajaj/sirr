@@ -1,6 +1,6 @@
 # Invited development accounts
 
-Use synthetic data only. This deployment supports invited accounts and a private one-to-one text trial with the administrator. The [database release](FOUNDATION.md#managed-database-release) must have applied migration 007 first.
+Use synthetic data only. This deployment supports invited accounts and a private one-to-one text and voice trial with the administrator. The [database release](FOUNDATION.md#managed-database-release) must have applied migration 007 first.
 
 ## First administrator
 
@@ -41,6 +41,14 @@ Never share activation values, QR images, manual setup keys, one-time codes, rec
 Each conversation binds one browser per person. The browser uses OpenPGP.js for signed encryption to both devices. A non-exportable Web Crypto key wraps the private key in IndexedDB. This protects neither a compromised browser nor a site serving malicious scripts. Signing out leaves the wrapped key on the device. Clearing storage, resetting a credential or replacing a device can end access to earlier messages for both people. Replacing a device requires comparing a new code. No history transfer or key recovery is provided.
 
 The database retains encrypted messages, public keys, device identifiers, proof digests, timestamps and routing metadata until operator removal. The pilot has no forward secrecy, independent protocol review or production retention guarantee. It is separate from the local MLS experiments. Do not use it for sensitive conversations.
+
+## Short voice notes
+
+In an already verified conversation, choose **Record voice message**, grant microphone access and press **Stop**. Listen to the local preview. Choose **Cancel** to discard it or **Send** to upload it. The recipient chooses **Load voice message** to download and verify the recording before playback. Temporary rooms remain text only.
+
+The trial supports WebM with Opus and stops at 90 seconds. Limits are 490,000 bytes before encryption and 500,000 encrypted bytes per note, 10 MB per conversation and 40 MB across the pilot. The receipt and object are committed together. After a lost response, retry the same preview. A retry in that tab reuses the encrypted payload and command. Refreshing discards any unsent preview.
+
+The private object store keeps encrypted recordings until operator removal. The signed, encrypted message binds the recording digest to the conversation and device pair. Playback requires current history access. Replacing devices also loses access to earlier voice notes. The browser test uses simulated microphones. Physical devices, other audio formats, constrained memory, independent protocol review and production retention remain open.
 
 ## Deployment and verification
 

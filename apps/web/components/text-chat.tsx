@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Locale } from '@sirr/i18n';
 import type { TextDevice, TextPage } from '@sirr/contracts';
-import { deviceFor, pin, prepare, readLine, verificationCode, type Device } from '../lib/text-device';
+import { deviceFor, pin, prepare, prepareVoice, openVoice, voiceFormats, readLine, verificationCode, type Device } from '../lib/text-device';
+import { VoiceComposer } from './voice-composer';
+import { VoicePlayer } from './voice-player';
 import styles from './thread.module.css';
 
 const labels = {
@@ -19,6 +21,7 @@ const labels = {
     failed: 'تعذّر فتح المحادثة أو تغيّرت صلاحية الوصول. ارجع إلى الحسابات وتحقّق من تسجيل الدخول.',
     unreadable: 'تعذّر التحقّق من هذه الرسالة.', disconnect: 'انقطع الاتصال. جارٍ المحاولة…',
     note: 'للاختبار فقط. يحتفظ هذا المتصفّح بمفتاح السجل. مسح بياناته قد يفقدك الرسائل السابقة.',
+    limit: 'حتى ٩٠ ثانية. يمكنك الاستماع قبل الإرسال.',
   },
   en: {
     back: 'Accounts', title: 'Private conversation', connecting: 'Opening conversation…', wait: 'Waiting for the other person',
@@ -32,13 +35,18 @@ const labels = {
     failed: 'Unable to open the conversation or access changed. Return to your account and check your sign-in.',
     unreadable: 'This message could not be verified.', disconnect: 'Connection interrupted. Retrying…',
     note: 'Test data only. This browser holds the history key. Clearing its data can cost you access to earlier messages.',
+    limit: 'Up to 90 seconds. Listen before sending.',
   },
 };
 
 type Pair = TextDevice & { state: 'compare'; approved: boolean };
 type Result = Pair | TextPage | { state: 'waiting' } | { state: 'elsewhere'; previous: string };
 type Line = Awaited<ReturnType<typeof readLine>>;
-type Controls = { approve(): void; replace(): void; earlier(): void; send(text: string): void };
+type Controls = {
+  approve(): void; replace(): void; earlier(): void; send(text: string): void;
+  record(blob: Blob, signal: AbortSignal): Promise<'sent' | 'quota'>;
+  play(line: Line, signal: AbortSignal): Promise<{ audio: Blob } | { error: 'corrupt' | 'denied' | 'failed' }>;
+};
 class AccessLost extends Error {}
 
 export function TextChat({ locale, admin, target, csrf, close }: {
@@ -69,6 +77,7 @@ export function TextChat({ locale, admin, target, csrf, close }: {
     let active = false, locked = false, timer: ReturnType<typeof setTimeout>;
     let seen: Line[] = [], envelope: Awaited<ReturnType<typeof prepare>> | undefined;
     let chain = Promise.resolve();
+    const uploads = new WeakMap<Blob, Awaited<ReturnType<typeof prepareVoice>>>();
     const controller = new AbortController();
     const stop = () => { ended = true; controller.abort(); clearTimeout(timer); actions.current = null; };
     function fail() {
@@ -76,12 +85,13 @@ export function TextChat({ locale, admin, target, csrf, close }: {
       stop(); setStage('failed'); setLines([]); setCode(''); setDraft(''); setRetry(false);
     }
     const hide = () => fail();
-    async function post(action: string, extra: Record<string, unknown> = {}) {
+    async function post(action: string, extra: Record<string, unknown> = {}, signal?: AbortSignal) {
       if (ended) throw new AccessLost();
       const response = await fetch('/api/v1/accounts', {
         method: 'POST', credentials: 'same-origin', cache: 'no-store', redirect: 'error',
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]),
-        headers: { 'Content-Type': 'application/json', 'X-Sirr-CSRF': csrf },
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20_000), ...(signal ? [signal] : [])]),
+        headers: { 'Content-Type': action === 'voice-send' ? 'application/vnd.sirr.voice+json' : 'application/json',
+          'X-Sirr-CSRF': csrf },
         body: JSON.stringify({ op: 'text', target, action, room, proof: local?.stored.proof, ...extra }),
       });
       if ([401,403,404].includes(response.status)) throw new AccessLost();
@@ -114,7 +124,7 @@ export function TextChat({ locale, admin, target, csrf, close }: {
       for (const item of result.messages) {
         if (seen.some(line => line.sequence === item.sequence)) continue;
         try { received.push(await readLine(room, local, pair, item)); }
-        catch { received.push({ sequence: item.sequence, command: item.command, at: item.at, mine: false, text: t.unreadable }); }
+        catch { received.push({ sequence: item.sequence, command: item.command, at: item.at, mine: false, text: t.unreadable, recording: undefined }); }
       }
       if (ended) return;
       if (!active || earlier || !seen.length) setMore(result.more);
@@ -153,6 +163,35 @@ export function TextChat({ locale, admin, target, csrf, close }: {
         previous = ''; await advance(replaced); poll();
       }),
       earlier: () => run(async () => { bottom.current = false; await read(true); }),
+      async record(blob, signal) {
+        if (!active || !pair || ended || signal.aborted) throw Error();
+        const upload = uploads.get(blob) ?? await prepareVoice(room, local, pair, blob);
+        uploads.set(blob, upload);
+        try {
+          const ack = await post('voice-send', upload, signal);
+          if (ack.state === 'quota') return 'quota';
+          if (ack.state !== 'sent') throw new AccessLost();
+          uploads.delete(blob);
+          bottom.current = true;
+          run(() => read());
+          return 'sent';
+        } catch (error) {
+          if (error instanceof AccessLost) fail();
+          throw error;
+        }
+      },
+      async play(line, signal) {
+        if (!active || !pair || ended || !line.recording) return { error: 'denied' };
+        try {
+          const result = await post('voice-load', { attachment: line.recording.attachment }, signal);
+          if (result.state !== 'voice') throw new AccessLost();
+          try { return { audio: await openVoice(local, pair, line.mine, line.recording, result.audio) }; }
+          catch { return { error: 'corrupt' }; }
+        } catch (error) {
+          if (error instanceof AccessLost) { fail(); return { error: 'denied' }; }
+          return { error: 'failed' };
+        }
+      },
       send(text) {
         if (locked || !active || !pair) return;
         locked = true; setBusy(true);
@@ -187,7 +226,7 @@ export function TextChat({ locale, admin, target, csrf, close }: {
     event.preventDefault();
     if (draft.trim() && !busy) actions.current?.send(draft.trim());
   };
-  return <main className={styles.main} id="main">
+  return <main className={styles.main} id="main" data-conversation="">
     <section className={styles.thread} aria-label={t.title}>
       <header className={styles.header}>
         <button className={styles.back} onClick={close}>{t.back}</button>
@@ -202,7 +241,8 @@ export function TextChat({ locale, admin, target, csrf, close }: {
           {more && <button className={styles.back} onClick={() => actions.current?.earlier()}>{t.earlier}</button>}
           {!lines.length && <p className={styles.empty}>{t.empty}</p>}
           {lines.map(line => <article key={line.sequence} className={line.mine ? styles.mine : styles.theirs}>
-            <span dir="auto">{line.text}</span>
+            {line.recording ? <VoicePlayer scope={line.recording.attachment} locale={locale}
+              loadVerified={signal => actions.current!.play(line, signal)} /> : <span dir="auto">{line.text}</span>}
             <time dateTime={line.at}>{new Date(line.at).toLocaleString(locale, { hour: '2-digit', minute: '2-digit' })}</time>
           </article>)}
         </div>
@@ -215,6 +255,11 @@ export function TextChat({ locale, admin, target, csrf, close }: {
             {busy ? t.sending : retry ? t.retry : t.send}
           </button>
         </form>
+        <div className={styles.voice}>
+          <VoiceComposer scope={target} locale={locale} maxSeconds={90} maxPlaintextBytes={490_000} receiverFormats={voiceFormats}
+            sendEncrypted={(blob, signal) => actions.current!.record(blob, signal)} />
+          <small>{t.limit}</small>
+        </div>
       </> : <div className={styles.center}>
         {stage === 'loading' && <p role="status">{t.connecting}</p>}
         {stage === 'failed' && <p role="alert">{t.failed}</p>}

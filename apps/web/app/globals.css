@@ -107,6 +107,7 @@ p, .muted { color: var(--muted); }
 .brand:lang(ar) { aspect-ratio: 426 / 198; width: 98px; }
 .main-nav { gap: clamp(1.5rem, 3vw, 2.7rem); font-weight: 500; }
 .main-nav .account-link { color: var(--accent); font-weight: 700; }
+body:has(main[data-signed-in]) .account-link, body:has(main[data-conversation]) .main-nav { display: none; }
 .main-nav:lang(en), .header-tools { font-size: .96rem; }
 .main-nav a, .language-switch, .source-link { padding-block: .65rem; }
 .main-nav a:hover, .header-tools a:hover, .site-footer a:hover, summary:hover { color: var(--accent); }
@@ -402,6 +403,7 @@ li::marker { color: var(--accent); }
   .faq { grid-template-columns: 1fr; gap: 1.4rem; }
 }
 @media (max-width: 760px) {
+  body:has(main[data-conversation]) .site-header { padding-block: .6rem; min-height: 4.5rem; }
   .site-header { flex-wrap: wrap; padding-block: 1rem .4rem; gap: .5rem; }
   .main-nav { flex: 1 0 100%; justify-content: space-between; order: 3; gap: .4rem; flex-wrap: wrap; font-size: .94rem; }
   .main-nav:lang(en) { font-size: .9rem; }

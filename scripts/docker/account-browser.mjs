@@ -66,7 +66,8 @@ await withTestDatabase(async ({ pool, url }) => {
       if (i===79) throw Error('Web startup deadline');
       await delay(250);
     }
-    browser = await chromium.launch({ channel, args: ['--renderer-process-limit=2', '--disable-background-networking'] });
+    browser = await chromium.launch({ channel, args: ['--renderer-process-limit=2', '--disable-background-networking',
+      '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
     const errors = [];
     async function tab(lang, width) {
       const page = await browser.newPage({ ignoreHTTPSErrors: true, viewport: { width, height: 900 } });
@@ -177,6 +178,68 @@ await withTestDatabase(async ({ pool, url }) => {
     await click(a, 'فتح المحادثة');
     await a.getByText(message, { exact: true }).waitFor();
     await a.getByText('مرحبًا بكم', { exact: true }).waitFor();
+    console.log('Verify simulated voice, cancellation, retry, verified playback, reload and corruption');
+    let voiceDropped = false;
+    await a.route('**/api/v1/accounts', async route => {
+      if (voiceDropped || JSON.parse(route.request().postData()).action !== 'voice-send') return route.fallback();
+      const saved = await route.fetch();
+      assert.equal(saved.status(), 200);
+      voiceDropped = true;
+      await route.abort();
+    });
+    const record = async () => {
+      await click(a, 'تسجيل رسالة صوتية');
+      await a.getByText('جارٍ التسجيل', { exact: true }).waitFor();
+      await delay(1600);
+      await click(a, 'إيقاف');
+      await a.locator('main section audio').waitFor();
+    };
+    await record();
+    await click(a, 'إلغاء');
+    assert.equal((await pool.query('SELECT 1 FROM managed.objects')).rowCount, 0);
+    await record();
+    const voiceSend = () => a.locator('main section[aria-label="تسجيل رسالة صوتية"]').getByRole('button',
+      { name: 'إرسال', exact: true }).click();
+    await voiceSend();
+    await a.getByText('تعذّر إرسال التسجيل.', { exact: false }).waitFor();
+    await voiceSend();
+    await a.getByRole('button', { name: 'تسجيل رسالة صوتية', exact: true }).waitFor();
+    assert.ok(voiceDropped);
+    const play = async page => {
+      await click(page, 'Load voice message');
+      const player = page.locator('main article audio');
+      await player.waitFor();
+      await player.evaluate(element => element.play());
+      await page.waitForFunction(() => document.querySelector('main article audio')?.currentTime > .1);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    };
+    await play(u);
+    await u.reload();
+    await click(u, 'Open conversation');
+    await play(u);
+    if (process.env.SIRR_TEST_SCREEN === 'voice') {
+      await u.screenshot({ path: resolve(web, 'voice-test-320.png') });
+      await a.screenshot({ path: resolve(web, 'voice-test-1180.png') });
+    }
+    const objects = await pool.query('SELECT ciphertext FROM managed.objects WHERE expires_at IS NULL');
+    assert.equal(objects.rowCount, 1);
+    assert.ok(objects.rows[0].ciphertext.length > 128);
+    assert.equal((await pool.query('SELECT 1 FROM managed.messages')).rowCount, 3);
+    await pool.query('UPDATE managed.objects SET ciphertext=set_byte(ciphertext,10,get_byte(ciphertext,10) # 1)');
+    await click(a, 'تحميل الرسالة الصوتية');
+    await a.getByText('تعذّر التحقّق من التسجيل.', { exact: false }).waitFor();
+    assert.equal(await a.locator('main article audio').count(), 0);
+    await click(u, 'Record voice message');
+    await u.getByText('Recording', { exact: true }).waitFor();
+    await delay(1600);
+    await click(u, 'Stop');
+    await u.locator('main audio[aria-label="Preview recording"]').waitFor();
+    await u.locator('main section[aria-label="Record voice message"]').getByRole('button',
+      { name: 'Send', exact: true }).click();
+    await a.getByRole('button', { name: 'تحميل الرسالة الصوتية', exact: true }).nth(1).click();
+    await a.locator('main article audio').evaluate(element => element.play());
+    await a.waitForFunction(() => document.querySelector('main article audio')?.currentTime > .1);
+    assert.equal((await pool.query('SELECT 1 FROM managed.objects WHERE expires_at IS NULL')).rowCount, 2);
     await click(a, 'الحسابات');
     await heading(a, 'إدارة الحسابات');
     const approve = async name => {
@@ -188,6 +251,7 @@ await withTestDatabase(async ({ pool, url }) => {
     await a.getByText('معطّل', { exact: true }).waitFor();
     await u.locator('main [role=alert]').waitFor();
     assert.equal(await u.locator('main article').count(), 0);
+    assert.equal(await u.locator('main audio').count(), 0);
     assert.equal((await pool.query('SELECT 1 FROM managed.device_history')).rowCount, 0);
     await u.reload();
     await heading(u, 'Sign in');
