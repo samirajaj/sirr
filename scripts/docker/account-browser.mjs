@@ -2,18 +2,19 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
-import { cp } from 'node:fs/promises';
+import { cp, lstat, mkdtemp, realpath, rm } from 'node:fs/promises';
 import { request } from 'node:http';
 import { createServer } from 'node:https';
 import { createRequire } from 'node:module';
 import { createServer as socket } from 'node:net';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createApplication } from '../../apps/server/dist/app.js';
 import { migrate } from '../../apps/server/migrate.mjs';
 import { loopbackTls } from '../spikes/loopback-tls.mjs';
 import { withTestDatabase } from './conversations.mjs';
 import { testRooms } from './direct-rooms.mjs';
+import { restoreInvited } from './invited-restore.mjs';
 
 const { chromium } = createRequire(resolve('.local/sirr-m0/package.json'))('playwright');
 const web = resolve(process.env.SIRR_TEST_WEB ?? 'apps/web');
@@ -24,7 +25,7 @@ const tls = loopbackTls();
 await cp(resolve(web, '.next/static'), resolve(standalone, '.next/static'), { recursive: true });
 await cp(resolve(web, 'public'), resolve(standalone, 'public'), { recursive: true });
 
-await withTestDatabase(async ({ pool, url }) => {
+await withTestDatabase(async ({ pool, url, compose, connect }) => {
   await migrate(pool);
   const placeholder = socket().listen(0, host);
   await once(placeholder, 'listening');
@@ -32,9 +33,9 @@ await withTestDatabase(async ({ pool, url }) => {
   await new Promise(resolve => placeholder.close(resolve));
   delete process.env.VERCEL;
   process.env.DATABASE_URL = url;
-  const app = await createApplication();
-  await app.init();
-  const api = app.getHttpAdapter().getInstance();
+  let server = await createApplication();
+  await server.init();
+  let api = server.getHttpAdapter().getInstance();
   const proxy = createServer(tls, (req, res) => {
     if (req.url.startsWith('/api/v1/')) return api(req, res);
     const upstream = request({ host, port, path: req.url, method: req.method, headers: req.headers }, response => {
@@ -52,8 +53,9 @@ await withTestDatabase(async ({ pool, url }) => {
     env: { ...process.env, DATABASE_URL: '', NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1',
       PORT: String(port), HOSTNAME: host },
   });
-  let browser;
-  const timeout = setTimeout(() => { void browser?.close(); }, 240_000);
+  let browser, profile, persistent, restored;
+  const restore = process.env.SIRR_TEST_RESTORE === '1';
+  const timeout = setTimeout(() => { void browser?.close(); void persistent?.close(); }, 300_000);
   try {
     for (let i=0; i<80; i++) {
       const result = await fetch('http://' + host + ':' + port + '/en/accounts').catch(() => undefined);
@@ -66,11 +68,18 @@ await withTestDatabase(async ({ pool, url }) => {
       if (i===79) throw Error('Web startup deadline');
       await delay(250);
     }
-    browser = await chromium.launch({ channel, args: ['--renderer-process-limit=2', '--disable-background-networking',
-      '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
+    const launch = { channel, args: ['--renderer-process-limit=2', '--disable-background-networking',
+      '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] };
+    browser = await chromium.launch(launch);
+    if (restore) {
+      assert.equal(await realpath('.local'), resolve('.local'));
+      profile = await mkdtemp(resolve('.local', 'invited-browser-'));
+    }
     const errors = [];
-    async function tab(lang, width) {
-      const page = await browser.newPage({ ignoreHTTPSErrors: true, viewport: { width, height: 900 } });
+    async function tab(lang, width, member = false) {
+      const options = { ignoreHTTPSErrors: true, viewport: { width, height: 900 } };
+      if (member && profile) persistent = await chromium.launchPersistentContext(profile, { ...launch, ...options });
+      const page = member && persistent ? await persistent.newPage() : await browser.newPage(options);
       page.setDefaultTimeout(12_000);
       page.on('pageerror', e => errors.push(e.name));
       await page.route('**/*', route => new URL(route.request().url()).origin === origin
@@ -78,6 +87,9 @@ await withTestDatabase(async ({ pool, url }) => {
       await page.goto(origin + '/' + lang);
       await page.locator('.account-link').click();
       await page.locator('[name=name]').waitFor();
+      await page.getByText(lang === 'ar' ? 'المسؤول هو الطرف الآخر في المحادثة الفردية' :
+        'The administrator is the other person in your one-to-one chat').waitFor();
+      await page.getByText(lang === 'ar' ? 'إلى أن يحذفها المشغّل' : 'until the operator removes them').waitFor();
       assert.equal(await page.locator('html').getAttribute('dir'), lang === 'ar' ? 'rtl' : 'ltr');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       assert.equal(await page.locator('.language-switch').getAttribute('href'), lang === 'ar' ? '/en/accounts' : '/ar/accounts');
@@ -85,7 +97,7 @@ await withTestDatabase(async ({ pool, url }) => {
       return page;
     }
     const a = await tab('ar', 1180);
-    const u = await tab('en', 320);
+    let u = await tab('en', 320, true);
     const cdp = await a.context().newCDPSession(a);
     await cdp.send('WebAuthn.enable');
     await cdp.send('WebAuthn.addVirtualAuthenticator', { options: {
@@ -217,6 +229,30 @@ await withTestDatabase(async ({ pool, url }) => {
     await u.reload();
     await click(u, 'Open conversation');
     await play(u);
+    if (restore) {
+      console.log('Verify fresh browser process and PostgreSQL restore with the original profile');
+      await persistent.close();
+      await a.goto('about:blank');
+      await server.close();
+      const target = await restoreInvited({ pool, compose, connect, url });
+      pool = restored = target.pool;
+      process.env.DATABASE_URL = target.url;
+      server = await createApplication();
+      await server.init();
+      api = server.getHttpAdapter().getInstance();
+      await a.goto(origin + '/ar/accounts');
+      await a.locator('[name=name]').waitFor();
+      await login(a, 'admin', master);
+      await click(a, 'فتح المحادثة');
+      await a.getByText(message, { exact: true }).waitFor();
+      u = await tab('en', 320, true);
+      await login(u, 'tester', normal);
+      await click(u, 'Open conversation');
+      await u.getByText(message, { exact: true }).waitFor();
+      await u.getByText('مرحبًا بكم', { exact: true }).waitFor();
+      await play(u);
+      console.log('PASS restored text and verified recording after fresh sign-in');
+    }
     if (process.env.SIRR_TEST_SCREEN === 'voice') {
       await u.screenshot({ path: resolve(web, 'voice-test-320.png') });
       await a.screenshot({ path: resolve(web, 'voice-test-1180.png') });
@@ -300,10 +336,17 @@ await withTestDatabase(async ({ pool, url }) => {
     console.log('PASS', channel, 'Arabic and English, 320/1180, passkey, member lifecycle and logout');
   } finally {
     clearTimeout(timeout);
+    await persistent?.close();
     await browser?.close();
     child.kill();
     proxy.closeAllConnections();
     proxy.close();
-    await app.close();
+    await server.close();
+    await restored?.end();
+    if (profile) {
+      assert.equal(dirname(await realpath(profile)), resolve('.local'));
+      assert.equal((await lstat(profile)).isSymbolicLink(), false);
+      await rm(profile, { recursive: true, maxRetries: 3 });
+    }
   }
 }, false);
