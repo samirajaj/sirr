@@ -15,7 +15,9 @@ export function accountOrigin(env: Readonly<Record<string, string | undefined>>)
 
 export type AccountSummary = { login: string; enabled: boolean };
 export interface TextDevice { id: string; peer: string; key: string }
-export interface TextRecord { sequence: string; command: string; sender: string; ciphertext: string; at: string }
+export interface TextRecord {
+  sequence: string; command: string; sender: string; ciphertext: string; at: string; attachment: string | null;
+}
 export interface TextPage extends TextDevice { state: 'ready'; messages: TextRecord[]; more: boolean }
 export type AccountView =
   | { state: 'guest' }

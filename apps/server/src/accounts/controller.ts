@@ -29,10 +29,17 @@ export class AccountsController {
     if (!origin || !process.env.DATABASE_URL) throw new NotFoundException();
     try {
       const csrf = req.headers['x-sirr-csrf'];
+      const contentType = req.headers['content-type']?.split(';')[0]?.trim();
       requireAccess(req.headers.origin === origin && req.headers.host === new URL(origin).host &&
-        (!req.headers['sec-fetch-site'] || req.headers['sec-fetch-site'] === 'same-origin') &&
-        req.headers['content-type']?.split(';')[0]?.trim() === 'application/json' &&
-        data && typeof data === 'object' && !Array.isArray(data) && Buffer.byteLength(JSON.stringify(data)) <= 32_768);
+        (!req.headers['sec-fetch-site'] || req.headers['sec-fetch-site'] === 'same-origin'));
+      if (contentType === 'application/vnd.sirr.voice+json') {
+        requireAccess(Buffer.isBuffer(data) && data.byteLength <= 700_000);
+        data = JSON.parse(data.toString('utf8'));
+        requireAccess(data?.op === 'text' && data.action === 'voice-send');
+      } else {
+        requireAccess(contentType === 'application/json' && data && typeof data === 'object' && !Array.isArray(data) &&
+          data.action !== 'voice-send' && Buffer.byteLength(JSON.stringify(data)) <= 32_768);
+      }
       const result = await access(this.store.pool(), origin, readCookie(req.headers.cookie),
         typeof csrf === 'string' ? csrf : undefined, data);
       if (result.cookie) res.setHeader('Set-Cookie', result.cookie);
