@@ -7,7 +7,7 @@ import { isSection, type Locale } from '@sirr/i18n';
 export function LanguageSwitch({ locale, label }: { locale: Locale; label: string }) {
   const alternateLocale = locale === 'ar' ? 'en' : 'ar';
   const activeSection = useSelectedLayoutSegment();
-  const sectionPath = activeSection && isSection(activeSection) ? `/${activeSection}` : '';
+  const sectionPath = activeSection && (activeSection === 'accounts' || isSection(activeSection)) ? `/${activeSection}` : '';
 
   return (
     <Link
