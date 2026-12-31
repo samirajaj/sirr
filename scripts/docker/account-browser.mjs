@@ -13,6 +13,7 @@ import { createApplication } from '../../apps/server/dist/app.js';
 import { migrate } from '../../apps/server/migrate.mjs';
 import { loopbackTls } from '../spikes/loopback-tls.mjs';
 import { withTestDatabase } from './conversations.mjs';
+import { testRooms } from './direct-rooms.mjs';
 
 const { chromium } = createRequire(resolve('.local/sirr-m0/package.json'))('playwright');
 const web = resolve(process.env.SIRR_TEST_WEB ?? 'apps/web');
@@ -52,7 +53,7 @@ await withTestDatabase(async ({ pool, url }) => {
       PORT: String(port), HOSTNAME: host },
   });
   let browser;
-  const timeout = setTimeout(() => { void browser?.close(); }, 180_000);
+  const timeout = setTimeout(() => { void browser?.close(); }, 240_000);
   try {
     for (let i=0; i<80; i++) {
       const result = await fetch('http://' + host + ':' + port + '/en/accounts').catch(() => undefined);
@@ -119,6 +120,7 @@ await withTestDatabase(async ({ pool, url }) => {
     await heading(a, 'إدارة الحسابات');
     await a.reload();
     await heading(a, 'إدارة الحسابات');
+    await testRooms(a, origin, browser, pool);
     console.log('Verify provisioning and password replacement');
     await fill(a, 'name', 'tester');
     await submit(a);

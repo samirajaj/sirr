@@ -1,0 +1,19 @@
+.field { display: grid; width: 100%; gap: .45rem; text-align: start; font-weight: 600; }
+.field textarea, .field select {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  font-weight: 400;
+  font-size: 1rem;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--muted);
+  border-radius: .9rem;
+  padding: .65rem .9rem;
+}
+.field textarea { resize: none; word-break: break-all; }
+.field textarea:read-only { font: .85rem/1.5 'Geist Mono', monospace; background: var(--soft); }
+.qr summary { color: var(--accent); cursor: pointer; font-weight: 600; }
+.qr svg { margin-block-start: 1rem; max-width: 100%; height: auto; }
+.more { display: flex; padding: .6rem 1rem 0; justify-content: center; }
+.more button { font-size: .9rem; padding: .45rem 1rem; min-height: 44px; }

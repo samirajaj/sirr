@@ -10,6 +10,7 @@ import type { AccountView } from '@sirr/contracts';
 import styles from './account-panel.module.css';
 
 const TextChat = dynamic(() => import('./text-chat').then(m => m.TextChat), { ssr: false });
+const RoomPanel = dynamic(() => import('./direct-room-panel').then(m => m.RoomPanel), { ssr: false });
 
 type Command = 'disable' | 'enable' | 'reset';
 type OtpRequest = { challenge: string; uri?: string; seed?: string };
@@ -34,6 +35,7 @@ export function AccountPanel({ locale, origin }: { locale: Locale; origin: strin
   const copy = accountCopy[locale];
   const [view, setView] = useState<AccountView>();
   const [chat, setChat] = useState('');
+  const [hosting, setHosting] = useState(false);
   const [setup, setSetup] = useState(false);
   const [recover, setRecover] = useState(false);
   const [otp, setOtp] = useState<(OtpRequest & { target: string })>();
@@ -171,6 +173,9 @@ export function AccountPanel({ locale, origin }: { locale: Locale; origin: strin
       autoComplete={guest ? 'username' : 'off'} pattern="[a-zA-Z0-9._\-]{3,48}" maxLength={48} />
   </label>;
 
+  if (hosting && (view?.state === 'admin' || view?.state === 'member')) {
+    return <RoomPanel locale={locale} host={{ csrf: proof.current, back: () => { setHosting(false); void run('start'); } }} />;
+  }
   if (chat && (view?.state === 'admin' || view?.state === 'member')) {
     return <TextChat locale={locale} target={chat} admin={view.state === 'admin'} csrf={proof.current}
       close={() => { setChat(''); void run('start'); }} />;
@@ -243,6 +248,9 @@ export function AccountPanel({ locale, origin }: { locale: Locale; origin: strin
           setSetup(false); setRecover(!configuring); setError(''); setNotice('');
         }}>{configuring ? copy.back : copy.lost}</button>}
       </>}
+      {!otp && !codes && (view?.state === 'admin' || view?.state === 'member') && <button
+        className="button button-outline" disabled={busy || !!confirm}
+        onClick={() => { setSecret(undefined); setHosting(true); }}>{copy.hostRoom}</button>}
       {view?.state === 'member' && <>
         <p>{copy.signedIn} <bdi>{view.login}</bdi></p>
         <button className="button button-solid" disabled={busy} onClick={() => setChat('admin')}>{copy.openChat}</button>
