@@ -5,6 +5,7 @@ import { NestFactory } from '@nestjs/core';
 import { createHealthResponse, type HealthResponse, type ReadinessResponse } from '@sirr/contracts';
 import { DatabaseReadiness } from './database.js';
 import { AccountStore } from './account-store.js';
+import { AccountsController } from './accounts/controller.js';
 
 @Controller('health')
 class HealthController {
@@ -23,19 +24,6 @@ class ReadinessController {
     const body: ReadinessResponse = { service: 'sirr-api', database: await this.database.check() };
     if (body.database !== 'ready') throw new ServiceUnavailableException(body);
     return body;
-  }
-}
-
-@Controller('accounts')
-class AccountsController {
-  constructor(@Inject(AccountStore) private readonly store: AccountStore) {}
-
-  @Get('status')
-  @Header('Cache-Control', 'no-store')
-  @Header('X-Robots-Tag', 'noindex')
-  async status() {
-    if (!await this.store.ready()) throw new ServiceUnavailableException({ storage: 'unavailable' });
-    return { storage: 'ready' };
   }
 }
 
