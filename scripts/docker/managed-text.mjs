@@ -48,6 +48,29 @@ await withTestDatabase(async ({ pool }) => {
   assert.deepEqual(older.messages.map(m => m.sequence), ['1','2']);
   assert.equal(older.more, false);
   assert.equal((await b('read', { after: '31' })).messages[0].sequence, '32');
+  const voice = { ...message(), audio: opaque(400_000) };
+  await assert.rejects(a('voice-send', { ...voice, audio: opaque(500_001) }), Denied);
+  const saved = await a('voice-send', voice);
+  assert.equal(saved.state, 'sent');
+  assert.deepEqual(await a('voice-send', voice), saved);
+  await assert.rejects(a('voice-send', { ...voice, audio: opaque(160) }), Denied);
+  await assert.rejects(a('send', voice), Denied);
+  await assert.rejects(a('voice-send', { ...envelope, audio: voice.audio }), Denied);
+  const { attachment } = (await b('read', { after: '32' })).messages[0];
+  assert.ok(attachment);
+  const loaded = await b('voice-load', { attachment });
+  assert.ok(loaded.audio === voice.audio);
+  await assert.rejects(c('voice-load', { attachment }), Denied);
+  assert.equal((await pool.query('SELECT 1 FROM managed.objects')).rowCount, 1);
+  assert.equal((await pool.query('SELECT 1 FROM managed.attachments WHERE finalized')).rowCount, 1);
+  const fill = await pool.query(
+    'INSERT INTO managed.objects(conversation_id, account_id, device_id, generation, command_id, ciphertext) ' +
+    "SELECT $1,$2,$3,$4,gen_random_uuid(),repeat('x',4800000)::bytea FROM generate_series(1,2) RETURNING id",
+    [member.room, admin.id, second.id, admin.generation]);
+  assert.equal((await a('voice-send', { ...message(), audio: voice.audio })).state, 'quota');
+  assert.deepEqual(await a('voice-send', voice), saved);
+  assert.equal((await pool.query('SELECT count(*)::int AS n FROM managed.messages')).rows[0].n, 33);
+  await pool.query('DELETE FROM managed.objects WHERE id=ANY($1::uuid[])', [fill.rows.map(r => r.id)]);
   const fresh = device(member);
   const key = opaque(150);
   const prompt = await fresh('bind', { key });
@@ -60,6 +83,9 @@ await withTestDatabase(async ({ pool }) => {
   await fresh('approve', next);
   assert.deepEqual((await a('approve', await a('read'))).messages, []);
   assert.deepEqual((await fresh('read')).messages, []);
+  await assert.rejects(b('voice-load', { attachment }), Denied);
+  await assert.rejects(fresh('voice-load', { attachment }), Denied);
+  await assert.rejects(a('voice-load', { attachment }), Denied);
   await assert.rejects(a('send', message()), Denied);
   await pool.query('UPDATE managed.accounts SET generation=generation+1 WHERE id=$1', [admin.id]);
   assert.equal((await fresh('read')).state, 'waiting');
