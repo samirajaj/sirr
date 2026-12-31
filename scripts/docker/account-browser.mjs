@@ -52,7 +52,7 @@ await withTestDatabase(async ({ pool, url }) => {
       PORT: String(port), HOSTNAME: host },
   });
   let browser;
-  const timeout = setTimeout(() => { void browser?.close(); }, 120_000);
+  const timeout = setTimeout(() => { void browser?.close(); }, 180_000);
   try {
     for (let i=0; i<80; i++) {
       const result = await fetch('http://' + host + ':' + port + '/en/accounts').catch(() => undefined);
@@ -139,6 +139,44 @@ await withTestDatabase(async ({ pool, url }) => {
     await heading(u, 'My account');
     await u.reload();
     await heading(u, 'My account');
+    console.log('Verify device pairing, retry after a lost acknowledgment and encrypted history');
+    await click(a, 'فتح المحادثة');
+    await click(u, 'Open conversation');
+    const fingerprint = page => page.locator('main [data-comparison]').textContent();
+    const comparison = await fingerprint(a);
+    assert.ok(comparison.length === 39 && comparison === await fingerprint(u));
+    assert.ok(await u.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await click(a, 'الرمزان متطابقان');
+    await a.getByText('بانتظار تأكيد الطرف الآخر').waitFor();
+    assert.equal(await a.locator('textarea').count(), 0);
+    await click(u, 'The codes match');
+    let dropped = false;
+    await u.route('**/api/v1/accounts', async route => {
+      if (dropped || route.request().postDataJSON().action !== 'send') return route.fallback();
+      const saved = await route.fetch();
+      assert.equal(saved.status(), 200);
+      dropped = true;
+      await route.abort();
+    });
+    const message = '<b>synthetic</b>';
+    await u.locator('textarea').fill(message);
+    await click(u, 'Send');
+    await click(u, 'Retry sending');
+    await a.getByText(message, { exact: true }).waitFor();
+    await a.locator('textarea').fill('مرحبًا بكم');
+    await a.locator('textarea').press('Enter');
+    await u.getByText('مرحبًا بكم', { exact: true }).waitFor();
+    assert.equal(await u.locator('main article').count(), 2);
+    assert.ok(await u.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const messages = await pool.query('SELECT ciphertext FROM managed.messages');
+    assert.equal(messages.rowCount, 2);
+    assert.ok(messages.rows.every(({ ciphertext }) => !ciphertext.includes(message) && !ciphertext.includes('مرحبًا بكم')));
+    await a.reload();
+    await click(a, 'فتح المحادثة');
+    await a.getByText(message, { exact: true }).waitFor();
+    await a.getByText('مرحبًا بكم', { exact: true }).waitFor();
+    await click(a, 'الحسابات');
+    await heading(a, 'إدارة الحسابات');
     const approve = async name => {
       await click(a, name);
       await click(a, 'تأكيد الهوية');
@@ -146,6 +184,9 @@ await withTestDatabase(async ({ pool, url }) => {
     console.log('Verify disable, session revocation, reactivation and reset');
     await approve('تعطيل');
     await a.getByText('معطّل', { exact: true }).waitFor();
+    await u.locator('main [role=alert]').waitFor();
+    assert.equal(await u.locator('main article').count(), 0);
+    assert.equal((await pool.query('SELECT 1 FROM managed.device_history')).rowCount, 0);
     await u.reload();
     await heading(u, 'Sign in');
     await approve('إعادة التفعيل');

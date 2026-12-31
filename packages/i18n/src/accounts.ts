@@ -2,7 +2,8 @@ export const accountCopy = {
   ar: {
     title: 'تسجيل الدخول', account: 'حسابي', admin: 'إدارة الحسابات', logout: 'تسجيل الخروج',
     subtitle: 'استخدم بيانات الدخول التي تسلّمتها من المسؤول.',
-    note: 'نسخة تجريبية للحسابات فقط. استخدم بيانات اختبار، فالمراسلة غير متاحة بعد.',
+    openChat: 'فتح المحادثة',
+    note: 'تجربة خاصة للمراسلة مع المسؤول. استخدم بيانات وهمية فقط وتجنّب المعلومات الحساسة.',
     login: 'اسم المستخدم', password: 'كلمة المرور', newPassword: 'كلمة المرور الجديدة',
     confirmPassword: 'تأكيد كلمة المرور', minimum: 'اختر 15 حرفًا على الأقل. استخدم كلمة مرور فريدة.',
     change: 'تغيير كلمة المرور', deadline: 'اختر كلمة مرور جديدة خلال خمس دقائق، ثم سجّل الدخول من جديد.',
@@ -41,7 +42,8 @@ export const accountCopy = {
   en: {
     title: 'Sign in', account: 'My account', admin: 'Manage accounts', logout: 'Sign out',
     subtitle: 'Use the credentials your administrator gave you.',
-    note: 'This preview is for test accounts only. Messaging is not available yet.',
+    openChat: 'Open conversation',
+    note: 'Private messaging trial with the administrator. Use test data only and keep sensitive information out of messages.',
     login: 'Username', password: 'Password', newPassword: 'New password', confirmPassword: 'Confirm password',
     minimum: 'Use a unique password with at least 15 characters.',
     change: 'Change password', deadline: 'Choose a new password within five minutes, then sign in again.',

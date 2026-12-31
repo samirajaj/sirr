@@ -18,7 +18,8 @@ export class AccountStore {
   async ready(): Promise<boolean> {
     try {
       const result = await this.pool().query(
-        "SELECT 1 FROM managed.schema_migrations WHERE filename='006-authenticator.sql' " +
+        "SELECT 1 FROM managed.schema_migrations WHERE filename='007-text-devices.sql' " +
+        "AND to_regclass('managed.text_devices') IS NOT NULL " +
         "AND to_regclass('managed.authenticators') IS NOT NULL AND to_regclass('managed.recovery_codes') IS NOT NULL " +
         "AND to_regclass('managed.accounts') IS NOT NULL AND to_regclass('managed.web_sessions') IS NOT NULL " +
         "AND to_regprocedure('managed.begin_enrollment()') IS NOT NULL");

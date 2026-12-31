@@ -5,6 +5,7 @@ import { type Management, consume, countAttempt, takeAttempt } from './challenge
 import { enroll, register } from './enrollment.js';
 import { confirm, prompt } from './passkeys.js';
 import { type Reply, clearCookie, hash, inspect, issue, limit, start, transaction, view } from './sessions.js';
+import { textCommand } from '../managed/text.js';
 
 async function manage(client: PoolClient, admin: Actor, action: Management, login: string, revision?: string) {
   requireAccess(admin.admin && !admin.temporary);
@@ -42,6 +43,7 @@ export async function access(pool: Pool, origin: string, token: string | undefin
   if (op === 'start') return start(pool, token);
   requireAccess(token && csrf && /^[A-Za-z0-9_-]{43}$/.test(csrf));
   const id = hash(token);
+  if (op === 'text' && data.action !== 'read') await limit(pool, 'text:' + token, 60);
   if (op === 'login' || op === 'setup' || op === 'recover') {
     await limit(pool, 'sign-in', 60);
     await limit(pool, op === 'login' ? 'login:' + username(data.name) : op === 'recover' ? 'login:admin' : 'setup', 10);
@@ -49,9 +51,12 @@ export async function access(pool: Pool, origin: string, token: string | undefin
   if (op === 'otp') await countAttempt(pool, id, csrf, data.challenge);
   const passkey = op === 'register' || op === 'assert' ? await consume(pool, id, csrf) : undefined;
   return transaction(pool, async client => {
-    const actor = await inspect(client, id, csrf);
+    const actor = await inspect(client, id, csrf, op === 'text', op === 'text' && data.action === 'read');
     const pending = op === 'otp' ? await takeAttempt(client, id, data.challenge) : passkey;
     switch (op) {
+      case 'text':
+        requireAccess(actor && !actor.temporary);
+        return { body: await textCommand(client, actor, data) };
       case 'logout':
         await client.query('DELETE FROM managed.web_sessions WHERE id=$1', [id]);
         if (actor) await audit(client, actor.id, actor.id, 'logout');

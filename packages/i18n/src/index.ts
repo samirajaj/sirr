@@ -42,7 +42,7 @@ const en: Dictionary = {
     first: 'You decide when', second: 'the chat ends.',
     description: 'Invite a group with a link. Set a time for the room to close, or end it as soon as you’re done. Guests won’t need an account.',
     primary: 'How it works', secondary: 'Android app',
-    note: 'Messaging is still in development.',
+    note: 'Invited accounts can try one-to-one text chat on the web.',
   },
   example: {
     caption: 'A preview of a temporary room', room: 'Book club', people: '3 members',
@@ -72,7 +72,7 @@ const en: Dictionary = {
     guide: 'Read the setup guide', hosting: 'Self-hosting', checks: 'Check your server',
   },
   faq: { title: 'Frequently asked questions', items: [
-    { question: 'Can I use sirr today?', answer: 'The website shows how the conversations will work. Messaging and the Android app are still in development.' },
+    { question: 'Can I use sirr today?', answer: 'If you have a test account, sign in to exchange text messages with the administrator. The Android app is still in development.' },
     { question: 'Will guests need an account?', answer: 'For a temporary room, guests will join through an invitation link. Ongoing conversations will require an account created by the service administrator.' },
     { question: 'What happens when a room closes?', answer: 'The room will stop accepting messages and its history won’t be available to reopen. Anyone in the room can still keep a copy of what they saw.' },
     { question: 'Who will read my one-to-one messages?', answer: 'The service administrator is the other person in this conversation. Other users will each have a separate conversation with that administrator.' },
@@ -92,29 +92,29 @@ const en: Dictionary = {
   pages: {
     features: {
       title: 'How conversations work',
-      intro: 'Choose a temporary room to coordinate with a group, or an ongoing conversation to stay in touch with the person running the service. Both are in development.',
+      intro: 'Choose a temporary room to coordinate with a group, or an ongoing conversation to stay in touch with the person running the service. The one-to-one text trial is available by invitation.',
       points: [
         'A temporary room starts with a link. The person who creates it sets a closing time and can close it earlier for everyone.',
         'Temporary rooms are designed for live text. Guests who are offline will miss messages sent while they’re away.',
-        'An ongoing conversation is between one account holder and the service administrator. The plan includes message history, voice notes and attachments.',
+        'An ongoing conversation is between one account holder and the service administrator. You can reopen text history in the same browser. Voice notes and attachments are planned.',
       ],
     },
     security: {
       title: 'Security and its limits',
-      intro: 'Messaging is still in development. End-to-end encryption is a design goal that needs independent review before release.',
+      intro: 'The browser signs and encrypts one-to-one messages. This trial still needs independent security review. Use test data only.',
       points: [
-        'The team is reviewing how people will confirm identities, add devices and recover access.',
+        'Compare the full verification code with the other person in a trusted call before you send a message. Stop if the codes differ.',
         'Participants can copy or record messages. Anyone with access to an unlocked device may be able to read them.',
         'Use the private reporting instructions in the security policy to report a vulnerability. Keep sensitive details out of public issues.',
       ],
     },
     privacy: {
       title: 'What stays after a conversation?',
-      intro: 'Messaging is still in development. Account testing is available by invitation. Use a test username and a unique password.',
+      intro: 'Text chat with the administrator is available by invitation. Use a test username and a unique password.',
       points: [
         'The account service stores usernames, password hashes, public passkey data and account events. It uses a secure session cookie. Test records stay in the development database until the operator removes them.',
         'A temporary room is designed to close without a lasting chat history. Closing a room cannot remove copies that participants made themselves.',
-        'An ongoing conversation will keep a history for the account holder and the administrator. Retention periods will be published before launch.',
+        'The service stores encrypted messages, public keys, sender IDs and timestamps until operator removal. Your browser keeps a device key. Clearing browser data or replacing the device may permanently cut off earlier history.',
         'This site uses local fonts and no analytics. Your display preference stays in your browser. An optional connection check on the self-hosting page contacts the configured server.',
       ],
     },
@@ -138,7 +138,7 @@ const en: Dictionary = {
     },
     terms: {
       title: 'Using this website',
-      intro: 'Only the administrator can issue test accounts. Use test data and keep your credentials private. Messaging is not available yet.',
+      intro: 'Only the administrator can issue test accounts. Use test data and keep your credentials private. Send only fictional text that you can afford to lose.',
       points: [
         'The source code is published under the GNU Affero General Public License v3.',
         'Service terms and retention periods will be published before messaging opens to users.',
@@ -163,7 +163,7 @@ const ar: Dictionary = {
     first: 'أنت تحدّد متى', second: 'تنتهي المحادثة.',
     description: 'ادعُ مجموعتك برابط، وحدّد وقتًا لإغلاق الغرفة أو أغلقها بنفسك عند انتهاء الحديث. لن يحتاج ضيوفك إلى إنشاء حساب.',
     primary: 'كيف يعمل سرّ؟', secondary: 'تطبيق أندرويد',
-    note: 'ما زلنا نطوّر خدمة المراسلة على الويب وتطبيق أندرويد.',
+    note: 'المحادثات الفردية متاحة للتجربة على الويب بدعوة من المسؤول.',
   },
   example: {
     caption: 'تصوّر لغرفة مؤقتة', room: 'نادي القراءة', people: '٣ مشاركين',
@@ -193,7 +193,7 @@ const ar: Dictionary = {
     guide: 'اقرأ دليل التشغيل', hosting: 'الاستضافة الذاتية', checks: 'فحص اتصال الخادم',
   },
   faq: { title: 'أسئلة شائعة', items: [
-    { question: 'هل يمكنني استخدام سرّ الآن؟', answer: 'يمكنك استكشاف طريقة عمل المحادثات هنا. ما زلنا نطوّر خدمة المراسلة وتطبيق أندرويد.' },
+    { question: 'هل يمكنني استخدام سرّ الآن؟', answer: 'إذا كان لديك حساب تجريبي، سجّل الدخول لتبادل الرسائل النصية مع المسؤول. تطبيق أندرويد قيد التطوير.' },
     { question: 'هل يحتاج الضيوف إلى حساب؟', answer: 'سينضمّ الضيوف إلى الغرفة المؤقتة برابط دعوة. أمّا المحادثة المستمرة مع مسؤول الخدمة فتتطلّب حسابًا ينشئه المسؤول.' },
     { question: 'ماذا يحدث للرسائل عند إغلاق الغرفة؟', answer: 'سيتوقّف تبادل الرسائل، ولن تتمكّن من فتح سجلّ الغرفة مجددًا. قد يحتفظ المشاركون بنسخ من الرسائل التي اطّلعوا عليها.' },
     { question: 'من يقرأ رسائلي في المحادثة الفردية؟', answer: 'مسؤول الخدمة هو الطرف الآخر في هذه المحادثة. لكل مستخدم محادثة منفصلة معه.' },
@@ -213,29 +213,29 @@ const ar: Dictionary = {
   pages: {
     features: {
       title: 'كيف تعمل المحادثات؟',
-      intro: 'غرفة مؤقتة للتنسيق مع مجموعة، أو محادثة فردية لمتابعة حوار مع مسؤول الخدمة. نعمل على تطوير الخيارين.',
+      intro: 'غرفة مؤقتة للتنسيق مع مجموعة، أو محادثة فردية لمتابعة حوار مع مسؤول الخدمة. تجربة المراسلة الفردية متاحة بدعوة.',
       points: [
         'تبدأ الغرفة المؤقتة برابط دعوة. يحدّد منشئ الغرفة وقت إغلاقها، ويمكنه إنهاؤها للجميع قبل الموعد.',
         'صُمّمت الغرفة للتراسل النصّي المباشر. لن يتلقّى الضيف رسائل أُرسلت أثناء غيابه.',
-        'تجمع المحادثة الفردية صاحب الحساب بمسؤول الخدمة. نخطّط لإتاحة سجلّ الرسائل والتسجيلات الصوتية والمرفقات فيها.',
+        'تجمع المحادثة الفردية صاحب الحساب بمسؤول الخدمة. يمكنك العودة إلى سجلّ الرسائل النصية من المتصفّح نفسه. نخطّط لإضافة التسجيلات الصوتية والمرفقات.',
       ],
     },
     security: {
       title: 'أمان المحادثات وحدوده',
-      intro: 'خدمة المراسلة قيد التطوير. نخطّط لتشفير الرسائل بين الأطراف، ويحتاج التصميم إلى مراجعة مستقلة قبل الإطلاق.',
+      intro: 'يوقّع المتصفّح الرسائل الفردية ويشفّرها قبل الإرسال. ما زالت التجربة بحاجة إلى مراجعة أمنية مستقلة. استخدم بيانات وهمية فقط.',
       points: [
-        'نراجع طرق التحقّق من هوية المشاركين وإضافة أجهزة جديدة واستعادة الوصول إلى الحساب.',
+        'قارن رمز التحقّق كاملًا مع الطرف الآخر عبر مكالمة موثوقة قبل الإرسال. توقّف إذا اختلف الرمزان.',
         'يمكن للمشاركين نسخ الرسائل أو تصويرها. وقد يطّلع عليها أي شخص يستطيع فتح جهازك.',
         'للإبلاغ عن ثغرة، اتّبع تعليمات الإبلاغ الخاص في سياسة الأمان. تجنّب نشر التفاصيل الحساسة في النقاشات العامة.',
       ],
     },
     privacy: {
       title: 'ماذا يبقى من المحادثة؟',
-      intro: 'المراسلة قيد التطوير. تجربة الحسابات متاحة بدعوة من المسؤول. استخدم اسمًا تجريبيًا وكلمة مرور فريدة.',
+      intro: 'تجربة المراسلة النصيّة مع المسؤول متاحة بدعوة. استخدم اسمًا تجريبيًا وكلمة مرور فريدة.',
       points: [
         'تحتفظ الخدمة بأسماء المستخدمين وبصمات كلمات المرور والبيانات العامة لمفاتيح المرور وسجلّ إجراءات الحسابات. تستخدم ملف تعريف ارتباط آمنًا للجلسة. تبقى بيانات الاختبار في قاعدة التطوير إلى أن يحذفها المشغّل.',
         'صُمّمت الغرف المؤقتة لتنتهي دون سجلّ دائم. لا يمكن لإغلاق الغرفة حذف النسخ التي حفظها المشاركون بأنفسهم.',
-        'ستحتفظ المحادثة الفردية بسجلّ مشترك بين صاحب الحساب ومسؤول الخدمة. سننشر مدّة الاحتفاظ بالرسائل قبل الإطلاق.',
+        'تُحفظ الرسائل المشفّرة والمفاتيح العامة ومعرّفات المرسلين وأوقات الإرسال حتى يحذفها المشغّل. يحتفظ المتصفّح بمفتاح الجهاز. قد تفقد الوصول إلى السجلّ نهائيًا إذا مسحت بيانات المتصفّح أو استبدلت الجهاز.',
         'يحمّل الموقع الخطوط محليًا ولا يستخدم أدوات تحليل الزيارات. يحفظ المتصفّح تفضيلات العرض على جهازك. يتّصل الفحص الاختياري في صفحة الاستضافة الذاتية بالخادم الذي حدّده المشغّل.',
       ],
     },
@@ -259,7 +259,7 @@ const ar: Dictionary = {
     },
     terms: {
       title: 'شروط استخدام الموقع',
-      intro: 'يُنشئ المسؤول وحده حسابات التجربة. استخدم بيانات وهمية وحافظ على سرية بيانات الدخول. المراسلة غير متاحة بعد.',
+      intro: 'يُنشئ المسؤول وحده حسابات التجربة. استخدم بيانات وهمية وحافظ على سرية بيانات الدخول. اقتصر على رسائل تجريبية يمكنك الاستغناء عنها.',
       points: [
         'ننشر الشيفرة المصدرية بموجب رخصة GNU Affero General Public License بالإصدار الثالث.',
         'سننشر شروط الخدمة ومدد الاحتفاظ بالبيانات قبل فتح باب المراسلة.',

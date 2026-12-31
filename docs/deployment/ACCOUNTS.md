@@ -1,6 +1,6 @@
 # Invited development accounts
 
-Use synthetic data. This deployment supports account administration and sign-in. It grants no messaging device, conversation keys or access to chat history. The [database release](FOUNDATION.md#managed-database-release) must have completed first.
+Use synthetic data only. This deployment supports invited accounts and a private one-to-one text trial with the administrator. The [database release](FOUNDATION.md#managed-database-release) must have applied migration 007 first.
 
 ## First administrator
 
@@ -27,10 +27,20 @@ Never share activation values, QR images, manual setup keys, one-time codes, rec
 
 ## User access
 
-- Choose **Create account** and approve the action with the administrator passkey. Use a unique test username. The site displays a temporary password once for one minute. Hand it off privately after verifying the recipient, preferably in person. Do not send it with the username in a public channel.
+- Choose **Create account** and approve the action with the enrolled second factor. Use a unique test username. The site displays a temporary password once for one minute. Hand it off privately after verifying the recipient, preferably in person. Do not send it with the username in a public channel.
 - A temporary password expires after 24 hours. Claiming it opens a five-minute password replacement session. The user must then sign in again. If interrupted or expired, an administrator must reset the password.
 - Disabling access revokes the password, sessions and device authorizations. Resetting or reactivating issues a fresh temporary password. These operations cannot recover historical message keys.
 - Use **Sign out** on shared machines. Server sessions expire after 15 idle minutes or eight hours total. Access is checked on each account request. Reload to clear stale state on screen.
+
+## Try a conversation
+
+1. Use two separate browser profiles on trusted devices. Sign in as the administrator in one and the invited user in the other. In the account list choose **Open conversation** under the invited username. On the other device choose **Open conversation**.
+2. Verify who you are talking to in person or on a trusted call. Compare all eight groups of characters outside the site. Close the conversation if anything differs. Each participant confirms the match in their own browser.
+3. Exchange fictional text. Wait for saved messages to appear. If a response is lost, retry in the same tab to reuse the original command. Reopen the conversation in the same profile to read earlier messages. Polling stops in a hidden tab and does not extend an idle session.
+
+Each conversation binds one browser per person. The browser uses OpenPGP.js for signed encryption to both devices. A non-exportable Web Crypto key wraps the private key in IndexedDB. This protects neither a compromised browser nor a site serving malicious scripts. Signing out leaves the wrapped key on the device. Clearing storage, resetting a credential or replacing a device can end access to earlier messages for both people. Replacing a device requires comparing a new code. No history transfer or key recovery is provided.
+
+The database retains encrypted messages, public keys, device identifiers, proof digests, timestamps and routing metadata until operator removal. The pilot has no forward secrecy, independent protocol review or production retention guarantee. It is separate from the local MLS experiments. Do not use it for sensitive conversations.
 
 ## Deployment and verification
 

@@ -4,9 +4,12 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { startAuthentication, startRegistration, type PublicKeyCredentialCreationOptionsJSON,
   type PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser';
 import { QRCodeSVG } from 'qrcode.react';
+import dynamic from 'next/dynamic';
 import { accountCopy, type Locale } from '@sirr/i18n';
 import type { AccountView } from '@sirr/contracts';
 import styles from './account-panel.module.css';
+
+const TextChat = dynamic(() => import('./text-chat').then(m => m.TextChat), { ssr: false });
 
 type Command = 'disable' | 'enable' | 'reset';
 type OtpRequest = { challenge: string; uri?: string; seed?: string };
@@ -30,6 +33,7 @@ async function request(payload: Record<string, unknown>, csrf: string): Promise<
 export function AccountPanel({ locale, origin }: { locale: Locale; origin: string }) {
   const copy = accountCopy[locale];
   const [view, setView] = useState<AccountView>();
+  const [chat, setChat] = useState('');
   const [setup, setSetup] = useState(false);
   const [recover, setRecover] = useState(false);
   const [otp, setOtp] = useState<(OtpRequest & { target: string })>();
@@ -167,6 +171,10 @@ export function AccountPanel({ locale, origin }: { locale: Locale; origin: strin
       autoComplete={guest ? 'username' : 'off'} pattern="[a-zA-Z0-9._\-]{3,48}" maxLength={48} />
   </label>;
 
+  if (chat && (view?.state === 'admin' || view?.state === 'member')) {
+    return <TextChat locale={locale} target={chat} admin={view.state === 'admin'} csrf={proof.current}
+      close={() => { setChat(''); void run('start'); }} />;
+  }
   return <main className={styles.main} id="main">
     <section className={styles.panel} aria-busy={busy}>
       <div className={styles.top}>
@@ -235,7 +243,10 @@ export function AccountPanel({ locale, origin }: { locale: Locale; origin: strin
           setSetup(false); setRecover(!configuring); setError(''); setNotice('');
         }}>{configuring ? copy.back : copy.lost}</button>}
       </>}
-      {view?.state === 'member' && <p>{copy.signedIn} <bdi>{view.login}</bdi></p>}
+      {view?.state === 'member' && <>
+        <p>{copy.signedIn} <bdi>{view.login}</bdi></p>
+        <button className="button button-solid" disabled={busy} onClick={() => setChat('admin')}>{copy.openChat}</button>
+      </>}
       {!otp && view?.state === 'admin' && <>
         <form method="post" onSubmit={submit}>
           {username}<small>{copy.hint}</small>
@@ -254,6 +265,8 @@ export function AccountPanel({ locale, origin }: { locale: Locale; origin: strin
         {!view.accounts.length && <p>{copy.empty}</p>}
         <ul>{view.accounts.map(({ login, enabled }) => <li key={login}>
           <div className={styles.top}><bdi>{login}</bdi><small>{enabled ? copy.enabled : copy.disabled}</small></div>
+          {enabled && !confirm && <button className="button button-outline" disabled={busy}
+            onClick={() => { setSecret(undefined); setChat(login); }}>{copy.openChat}</button>}
           {confirm?.target === login ? <div className={styles.notice}>
             <strong>{copy[confirm.op]} · <bdi>{login}</bdi></strong>
             <p>{copy.warning}</p>
