@@ -1,0 +1,174 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { once } from 'node:events';
+import { cp } from 'node:fs/promises';
+import { request } from 'node:http';
+import { createServer } from 'node:https';
+import { createRequire } from 'node:module';
+import { createServer as socket } from 'node:net';
+import { resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { createApplication } from '../../apps/server/dist/app.js';
+import { migrate } from '../../apps/server/migrate.mjs';
+import { loopbackTls } from '../spikes/loopback-tls.mjs';
+import { withTestDatabase } from './conversations.mjs';
+
+const { chromium } = createRequire(resolve('.local/sirr-m0/package.json'))('playwright');
+const web = resolve(process.env.SIRR_TEST_WEB ?? 'apps/web');
+const standalone = resolve(web, '.next/standalone/apps/web');
+const channel = process.env.SIRR_TEST_BROWSER ?? 'chrome';
+const host = '127.0.0.1';
+const tls = loopbackTls();
+await cp(resolve(web, '.next/static'), resolve(standalone, '.next/static'), { recursive: true });
+await cp(resolve(web, 'public'), resolve(standalone, 'public'), { recursive: true });
+
+await withTestDatabase(async ({ pool, url }) => {
+  await migrate(pool);
+  const placeholder = socket().listen(0, host);
+  await once(placeholder, 'listening');
+  const port = placeholder.address().port;
+  await new Promise(resolve => placeholder.close(resolve));
+  delete process.env.VERCEL;
+  process.env.DATABASE_URL = url;
+  const app = await createApplication();
+  await app.init();
+  const api = app.getHttpAdapter().getInstance();
+  const proxy = createServer(tls, (req, res) => {
+    if (req.url.startsWith('/api/v1/')) return api(req, res);
+    const upstream = request({ host, port, path: req.url, method: req.method, headers: req.headers }, response => {
+      res.writeHead(response.statusCode, response.headers);
+      response.pipe(res);
+    });
+    upstream.on('error', () => { res.writeHead(502); res.end(); });
+    req.pipe(upstream);
+  }).listen(0, host);
+  await once(proxy, 'listening');
+  const origin = 'https://localhost:' + proxy.address().port;
+  process.env.SIRR_ACCOUNTS_ORIGIN = origin;
+  const child = spawn(process.execPath, [resolve(standalone, 'server.js')], {
+    windowsHide: true, cwd: standalone, stdio: 'inherit',
+    env: { ...process.env, DATABASE_URL: '', NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1',
+      PORT: String(port), HOSTNAME: host },
+  });
+  let browser;
+  const timeout = setTimeout(() => { void browser?.close(); }, 120_000);
+  try {
+    for (let i=0; i<80; i++) {
+      const result = await fetch('http://' + host + ':' + port + '/en/accounts').catch(() => undefined);
+      if (result) {
+        assert.equal(result.status, 200);
+        assert.equal(result.headers.get('x-frame-options'), 'DENY');
+        assert.ok((await result.text()).includes('noindex'));
+        break;
+      }
+      if (i===79) throw Error('Web startup deadline');
+      await delay(250);
+    }
+    browser = await chromium.launch({ channel, args: ['--renderer-process-limit=2', '--disable-background-networking'] });
+    const errors = [];
+    async function tab(lang, width) {
+      const page = await browser.newPage({ ignoreHTTPSErrors: true, viewport: { width, height: 900 } });
+      page.setDefaultTimeout(12_000);
+      page.on('pageerror', e => errors.push(e.name));
+      await page.route('**/*', route => new URL(route.request().url()).origin === origin
+        ? route.continue() : route.abort());
+      await page.goto(origin + '/' + lang);
+      await page.locator('.account-link').click();
+      await page.locator('[name=name]').waitFor();
+      assert.equal(await page.locator('html').getAttribute('dir'), lang === 'ar' ? 'rtl' : 'ltr');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      assert.equal(await page.locator('.language-switch').getAttribute('href'), lang === 'ar' ? '/en/accounts' : '/ar/accounts');
+      if (process.env.SIRR_TEST_SCREEN === '1') await page.screenshot({ path: '.local/test106-' + lang + '.png' });
+      return page;
+    }
+    const a = await tab('ar', 1180);
+    const u = await tab('en', 320);
+    const cdp = await a.context().newCDPSession(a);
+    await cdp.send('WebAuthn.enable');
+    await cdp.send('WebAuthn.addVirtualAuthenticator', { options: {
+      protocol: 'ctap2', transport: 'internal', hasResidentKey: true,
+      hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true,
+    } });
+    const fill = (page, key, value) => page.locator('[name=' + key + ']').fill(value);
+    const submit = page => page.locator('form button[type=submit]').click();
+    const click = (page, name) => page.getByRole('button', { name, exact: true }).click();
+    const heading = (page, name) => page.getByRole('heading', { name, exact: true, level: 1 }).waitFor();
+    const secret = () => randomBytes(21).toString('base64url');
+    const master = secret(), normal = secret();
+    const login = async (page, name, password) => {
+      await fill(page, 'name', name);
+      await fill(page, 'password', password);
+      await submit(page);
+    };
+    console.log('Verify registration and password plus passkey sign-in');
+    assert.equal(await a.getByText('إعداد المسؤول', { exact: true }).count(), 0);
+    await a.goto(origin + '/ar/accounts#setup');
+    await heading(a, 'إعداد المسؤول');
+    const code = (await pool.query('SELECT managed.begin_enrollment() AS code')).rows[0].code;
+    await fill(a, 'code', code);
+    await fill(a, 'password', master);
+    await fill(a, 'confirm', master);
+    await submit(a);
+    await a.getByText('تم إعداد حساب', { exact: false }).waitFor();
+    await login(a, 'admin', master);
+    await heading(a, 'إدارة الحسابات');
+    await a.reload();
+    await heading(a, 'إدارة الحسابات');
+    console.log('Verify provisioning and password replacement');
+    await fill(a, 'name', 'tester');
+    await submit(a);
+    const temporary = async () => {
+      const value = await a.locator('main input[readonly]').inputValue();
+      assert.ok(value.length === 32);
+      await click(a, 'إخفاء');
+      return value;
+    };
+    const first = await temporary();
+    await login(u, 'tester', first);
+    await heading(u, 'Change password');
+    await fill(u, 'password', normal);
+    await fill(u, 'confirm', normal);
+    await submit(u);
+    await heading(u, 'Sign in');
+    await login(u, 'tester', normal);
+    await heading(u, 'My account');
+    await u.reload();
+    await heading(u, 'My account');
+    const approve = async name => {
+      await click(a, name);
+      await click(a, 'تأكيد بمفتاح المرور');
+    };
+    console.log('Verify disable, session revocation, reactivation and reset');
+    await approve('تعطيل');
+    await a.getByText('معطّل', { exact: true }).waitFor();
+    await u.reload();
+    await heading(u, 'Sign in');
+    await approve('إعادة التفعيل');
+    const second = await temporary();
+    await login(u, 'tester', normal);
+    await u.locator('[role=alert]').waitFor();
+    await approve('إعادة تعيين كلمة المرور');
+    const third = await temporary();
+    assert.ok(second !== third && first !== third);
+    await login(u, 'tester', second);
+    await u.locator('[role=alert]').waitFor();
+    await login(u, 'tester', third);
+    await heading(u, 'Change password');
+    await click(u, 'Sign out');
+    await u.getByText('Signed out.', { exact: true }).waitFor();
+    await click(a, 'تسجيل الخروج');
+    await a.getByText('تم تسجيل الخروج.', { exact: true }).waitFor();
+    assert.equal((await pool.query('SELECT 1 FROM managed.web_sessions WHERE account_id IS NOT NULL')).rowCount, 0);
+    assert.equal((await pool.query('SELECT 1 FROM managed.accounts WHERE conversation_id IS NOT NULL')).rowCount, 1);
+    assert.deepEqual(errors, []);
+    console.log('PASS', channel, 'Arabic and English, 320/1180, passkey, member lifecycle and logout');
+  } finally {
+    clearTimeout(timeout);
+    await browser?.close();
+    child.kill();
+    proxy.closeAllConnections();
+    proxy.close();
+    await app.close();
+  }
+}, false);

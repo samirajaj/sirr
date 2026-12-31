@@ -87,6 +87,8 @@ The smoke check covers the two locale roots and six sections per language, docum
 
 ## Managed database release
 
+After confirming storage readiness, follow the [invited account guide](ACCOUNTS.md) to activate the administrator and test access with synthetic users.
+
 Only the production build of `samirajaj/sirr` from `main` for `sirr-website.vercel.app` runs the [release runner](../../apps/server/migrate.mjs) automatically when `DATABASE_URL` is set. This is the development deployment. Keep system variables enabled. Use a dedicated database with schema creation permission. The runner prefers the matching `DATABASE_URL_UNPOOLED` when available. Previews and ordinary builds skip migrations. Keep development secrets out of previews even when the script skips the release.
 
 For an independent operator-managed installation, configure the database privately, build with `pnpm --filter @sirr/server... run build` and explicitly run `pnpm --filter @sirr/server run db:migrate` in the workspace. Check `GET /api/v1/accounts/status` for HTTP 200 and `{"storage":"ready"}`. This check never creates tables or accounts. There is no public migration or code issuance endpoint.

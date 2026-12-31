@@ -10,8 +10,15 @@
     "test": "tsx --test tests/*.test.mjs"
   },
   "dependencies": {
-    "@sirr/contracts": "workspace:*", "@sirr/i18n": "workspace:*",
-    "next": "16.4.6", "react": "19.3.1", "react-dom": "19.3.1"
+    "@simplewebauthn/browser": "14.2.0",
+    "@sirr/contracts": "workspace:*",
+    "@sirr/i18n": "workspace:*",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
-  "devDependencies": { "@types/react": "19.3.3", "@types/react-dom": "19.3.0" }
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0"
+  }
 }

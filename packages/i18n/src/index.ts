@@ -1,3 +1,4 @@
+export { accountCopy } from './accounts.js';
 export { roomErrors } from './rooms.js';
 export { managedDisclosure } from './managed.js';
 
@@ -109,8 +110,9 @@ const en: Dictionary = {
     },
     privacy: {
       title: 'What stays after a conversation?',
-      intro: 'The answer depends on the kind of conversation. This website explains the design. It does not accept messages or account registrations.',
+      intro: 'Messaging is still in development. Account testing is available by invitation. Use a test username and a unique password.',
       points: [
+        'The account service stores usernames, password hashes, public passkey data and account events. It uses a secure session cookie. Test records stay in the development database until the operator removes them.',
         'A temporary room is designed to close without a lasting chat history. Closing a room cannot remove copies that participants made themselves.',
         'An ongoing conversation will keep a history for the account holder and the administrator. Retention periods will be published before launch.',
         'This site uses local fonts and no analytics. Your display preference stays in your browser. An optional connection check on the self-hosting page contacts the configured server.',
@@ -136,7 +138,7 @@ const en: Dictionary = {
     },
     terms: {
       title: 'Using this website',
-      intro: 'This website introduces an open-source project. There is no active messaging service or account registration.',
+      intro: 'Only the administrator can issue test accounts. Use test data and keep your credentials private. Messaging is not available yet.',
       points: [
         'The source code is published under the GNU Affero General Public License v3.',
         'Service terms and retention periods will be published before messaging opens to users.',
@@ -229,8 +231,9 @@ const ar: Dictionary = {
     },
     privacy: {
       title: 'ماذا يبقى من المحادثة؟',
-      intro: 'يعتمد ذلك على نوع المحادثة. يشرح هذا الموقع التصميم المقترح، ولا يستقبل رسائل أو طلبات تسجيل حسابات.',
+      intro: 'المراسلة قيد التطوير. تجربة الحسابات متاحة بدعوة من المسؤول. استخدم اسمًا تجريبيًا وكلمة مرور فريدة.',
       points: [
+        'تحتفظ الخدمة بأسماء المستخدمين وبصمات كلمات المرور والبيانات العامة لمفاتيح المرور وسجلّ إجراءات الحسابات. تستخدم ملف تعريف ارتباط آمنًا للجلسة. تبقى بيانات الاختبار في قاعدة التطوير إلى أن يحذفها المشغّل.',
         'صُمّمت الغرف المؤقتة لتنتهي دون سجلّ دائم. لا يمكن لإغلاق الغرفة حذف النسخ التي حفظها المشاركون بأنفسهم.',
         'ستحتفظ المحادثة الفردية بسجلّ مشترك بين صاحب الحساب ومسؤول الخدمة. سننشر مدّة الاحتفاظ بالرسائل قبل الإطلاق.',
         'يحمّل الموقع الخطوط محليًا ولا يستخدم أدوات تحليل الزيارات. يحفظ المتصفّح تفضيلات العرض على جهازك. يتّصل الفحص الاختياري في صفحة الاستضافة الذاتية بالخادم الذي حدّده المشغّل.',
@@ -256,7 +259,7 @@ const ar: Dictionary = {
     },
     terms: {
       title: 'شروط استخدام الموقع',
-      intro: 'يعرّف هذا الموقع بمشروع مفتوح المصدر. لم نُتح بعد خدمة المراسلة أو تسجيل الحسابات.',
+      intro: 'يُنشئ المسؤول وحده حسابات التجربة. استخدم بيانات وهمية وحافظ على سرية بيانات الدخول. المراسلة غير متاحة بعد.',
       points: [
         'ننشر الشيفرة المصدرية بموجب رخصة GNU Affero General Public License بالإصدار الثالث.',
         'سننشر شروط الخدمة ومدد الاحتفاظ بالبيانات قبل فتح باب المراسلة.',

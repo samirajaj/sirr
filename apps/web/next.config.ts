@@ -6,5 +6,15 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   outputFileTracingRoot: path.join(process.cwd(), '../..'),
   poweredByHeader: false,
+  async headers() {
+    return [{
+      source: '/:locale(ar|en)/accounts',
+      headers: [
+        { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; form-action 'none'; base-uri 'none'; connect-src 'self'" },
+        { key: 'X-Frame-Options', value: 'DENY' },
+        { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+      ],
+    }];
+  },
 };
 export default nextConfig;

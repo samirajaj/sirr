@@ -1,0 +1,48 @@
+.main {
+  display: grid;
+  place-items: center;
+  padding: clamp(2rem, 6vw, 5rem) 5%;
+  background: linear-gradient(160deg, var(--soft), var(--surface) 54%);
+  border-block: 1px solid var(--line);
+}
+.panel {
+  display: grid;
+  width: min(100%, 32rem);
+  gap: 1rem;
+  padding: clamp(1.2rem, 4vw, 2.4rem);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  box-shadow: 0 16px 48px rgba(32, 35, 44, .06);
+  overflow-wrap: anywhere;
+}
+.panel h1 { font-size: clamp(1.65rem, 5vw, 2.1rem); }
+.panel h2 { font-size: 1.3rem; }
+.panel form, .panel label { display: grid; gap: .55rem; }
+.panel label { display: block; font-weight: 600; }
+.panel input {
+  display: block;
+  width: 100%;
+  margin-block-start: .45rem;
+  border: 1px solid var(--muted);
+  border-radius: .75rem;
+  color: inherit;
+  background: var(--bg);
+  font: inherit;
+  font-weight: 400;
+  padding: .65rem .85rem;
+}
+.panel form button { margin-block-start: .8rem; }
+.panel small, .note { color: var(--muted); font-size: .88em; }
+.note { border-block-start: 1px solid var(--line); padding-block-start: 1rem; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: .45rem; flex-wrap: wrap; }
+.link { font-weight: 600; min-height: 44px; border: 0; padding: 0; background: transparent; color: var(--accent); }
+.link:hover { text-decoration: underline; }
+.link + .link { margin-inline-start: 1rem; }
+.panel ul { padding: 0; list-style: none; }
+.panel li { padding-block: .8rem; border-block-start: 1px solid var(--line); }
+.panel bdi { font-weight: 600; }
+.notice { padding: 1rem; border-radius: 1rem; background: var(--soft); }
+.notice p { font-size: .9em; margin-block: .5rem; }
+.notice input { font: .9rem 'Geist Mono', monospace; }
+.panel [role=alert] { border-inline-start: 3px solid var(--accent); padding-inline-start: .7rem; color: var(--ink); }

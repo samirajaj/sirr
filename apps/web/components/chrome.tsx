@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { getDictionary, type Locale, type Section } from '@sirr/i18n';
+import { getDictionary, accountCopy, type Locale, type Section } from '@sirr/i18n';
+import { accountOrigin } from '@sirr/contracts';
 import { repository } from '../lib/links';
 import { LanguageSwitch } from './language-switch';
 import { ThemeToggle } from './theme-toggle';
@@ -17,7 +18,9 @@ export function Header({ locale }: { locale: Locale }) {
       <Link href={`/${locale}#modes`}>{nav.modes}</Link>
       <Link href={`/${locale}/privacy`}>{nav.privacy}</Link>
       <Link href={`/${locale}/download`}>{nav.android}</Link>
-      <Link href={`/${locale}#faq`}>{nav.faq}</Link>
+      {accountOrigin(process.env)
+        ? <Link className="account-link" prefetch={false} href={`/${locale}/accounts`}>{accountCopy[locale].title}</Link>
+        : <Link href={`/${locale}#faq`}>{nav.faq}</Link>}
     </nav>
     <div className="header-tools">
       <LanguageSwitch locale={locale} label={nav.language} />

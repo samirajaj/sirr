@@ -106,6 +106,7 @@ p, .muted { color: var(--muted); }
 }
 .brand:lang(ar) { aspect-ratio: 426 / 198; width: 98px; }
 .main-nav { gap: clamp(1.5rem, 3vw, 2.7rem); font-weight: 500; }
+.main-nav .account-link { color: var(--accent); font-weight: 700; }
 .main-nav:lang(en), .header-tools { font-size: .96rem; }
 .main-nav a, .language-switch, .source-link { padding-block: .65rem; }
 .main-nav a:hover, .header-tools a:hover, .site-footer a:hover, summary:hover { color: var(--accent); }
